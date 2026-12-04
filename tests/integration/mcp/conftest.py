@@ -28,7 +28,7 @@ def free_port() -> int:
         return port
 
 
-def serve(app: Any) -> Iterator[str]:
+def serve(app: Any, health: str = "/healthz") -> Iterator[str]:
     """Run an ASGI app with uvicorn in a thread; yield its base URL."""
     port = free_port()
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
@@ -37,7 +37,7 @@ def serve(app: Any) -> Iterator[str]:
     base = f"http://127.0.0.1:{port}"
     for _ in range(100):
         try:
-            if httpx2.get(f"{base}/healthz", timeout=0.5).status_code < 500:
+            if httpx2.get(f"{base}{health}", timeout=0.5).status_code == 200:
                 break
         except httpx2.TransportError:
             time.sleep(0.05)
@@ -87,3 +87,30 @@ class McpCalls:
 def mcp_client(mcp_settings: Settings) -> McpCalls:
     """MCP client -> MCP server -> in-process simulator (pinned SIM_NOW), all in memory."""
     return McpCalls(build_server(mcp_settings, http_client=sim_http_client()))
+
+
+SIM_TOKEN = "sim-secret-token-123"
+
+
+def e2e_stack(sim_faults: str = "") -> Iterator[tuple[str, Settings]]:
+    """Simulator and MCP server, each in uvicorn on a free port; yields (mcp_url, mcp_settings)."""
+    sim = create_sim_app(SimSettings(sim_now=FIXED_NOW, api_token=SIM_TOKEN, faults=sim_faults))
+    for sim_base in serve(sim, health="/health"):
+        settings = Settings(  # type: ignore[call-arg]
+            mcp_server_token=MCP_TOKEN,
+            alarm_api_base_url=sim_base,
+            alarm_api_token=SIM_TOKEN,
+            _env_file=None,
+        )
+        for mcp_base in serve(create_app(settings)):
+            yield f"{mcp_base}/mcp", settings
+
+
+@pytest.fixture
+def e2e() -> Iterator[tuple[str, Settings]]:
+    yield from e2e_stack()
+
+
+@pytest.fixture
+def e2e_faulty() -> Iterator[tuple[str, Settings]]:
+    yield from e2e_stack(sim_faults="priority:503")
