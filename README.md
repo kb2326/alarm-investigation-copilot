@@ -20,27 +20,25 @@ next to a full **tool trace**.
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
     U([Operator / engineer]) --> GUI[React GUI]
-    GUI <-->|JSON + live SSE trace| API[Chat API<br/>FastAPI]
+    GUI <-->|JSON + live SSE trace| API[Chat API · FastAPI]
     API --> AG[Guided agent]
     AG <--> LLM[(Claude API)]
+    AG --> CHK[Checker: citations · evidence · conflicts]
+    CHK -->|cited answer| API
     AG <--> REG[Tool registry]
-    AG --> CHK[Checker<br/>citations · evidence · conflicts]
-    CHK --> API
+    REG -.-> OBS[Structured logs + trace]
 
     REG <--> MCPC[MCP client]
-    subgraph auth [Bearer-token boundary]
-        MCPS[MCP server<br/>alarm-management] <-->|trace headers| SIM[Alarm API<br/>simulator]
-    end
     MCPC <-->|streamable HTTP| MCPS
+    subgraph auth [Bearer-token boundary]
+        MCPS[MCP server · alarm-management] <-->|trace headers| SIM[Alarm API simulator]
+    end
 
     REG <--> RET[Retrieval service]
-    RET <--> IDX[(Hybrid index<br/>BM25 + vectors)]
-    ING[Ingestion] --> IDX
-    DOCS[/Procedures · manuals ·<br/>troubleshooting · safety/] --> ING
-
-    REG -.-> OBS[Structured logs + trace]
+    RET <--> IDX[(Hybrid index · BM25 + vectors)]
+    DOCS[/Procedures · manuals · troubleshooting · safety/] --> ING[Ingestion] --> IDX
 ```
 
 The copilot reaches the Alarm API **only** through the MCP server. MCP and RAG both run inside
