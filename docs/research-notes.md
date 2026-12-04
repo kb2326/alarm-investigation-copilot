@@ -307,3 +307,66 @@ and **OWASP LLM01:2026** (https://genai.owasp.org/llm2026/llm012026-prompt-injec
   score(d) = Σ 1/(k + rank_r(d)), with 1-based ranks. "k=60 was fixed during a pilot
   investigation and not altered", so it was never tuned.
   - Elasticsearch and Azure AI Search default to 60. Qdrant defaults to k=2, so always state k.
+
+## Anthropic SDK tool runner vs a hand-written loop (researched 2026-12-04, before Plan 4)
+
+Sources:
+- the official Claude API skill references (Python tool use; tool-use concepts: "Tool Runner vs Manual Loop")
+- the installed SDK source (`anthropic` 2.17.0, `anthropic/lib/tools/_beta_runner.py`, `lib/tools/mcp.py`)
+- a spike in a scratch project
+
+**Official guidance**
+- The **beta** tool runner (`client.beta.messages.tool_runner(...)`) is recommended over the
+  manual loop. Quote: "Default to the tool runner for any custom-tool agent on the Messages API",
+  and "I need control" is rarely a reason to drop to a manual loop.
+- A manual loop is for a custom transport, request shapes the SDK can't build, avoiding the beta
+  dependency, or control flow that doesn't fit per-turn hooks.
+
+**Hooks on `BetaAsyncToolRunner`** (2.17.0), all verified
+- **Iteration:** each turn yields the assistant message **before** its tools run.
+- `generate_tool_call_response()` runs the pending tool calls, caches the results (the runner
+  reuses them, so tools run once) and returns the `tool_result` message. That's where the trace
+  events come from.
+- `append_messages(...)` and `set_messages_params(...)` change what the next turn sends: checker
+  feedback, approvals and denials.
+- `max_iterations` bounds the loop; `until_done()`, `compact_before_next_turn()`, streaming
+  (`stream=True`) and `run_tools_eagerly` are also available.
+- `beta_async_tool(func, name=, description=, input_schema=, strict=)` wraps any async function
+  as a tool with a raw JSON schema.
+
+**MCP conversion helper `anthropic.lib.tools.mcp.async_mcp_tool(tool, client)`**
+- **What it does well:** it now supports MCP SDK v1 and v2 field names (`input_schema` and
+  `inputSchema`), so it works with our `mcp==2.3.0` `Client` by duck typing.
+- **Gap 1:** it calls `client.call_tool(name=, arguments=)` **without `meta`**, so our
+  `trace_id`, `conversation_id` and `client_id` propagation (MCP-09) wouldn't happen.
+- **Gap 2:** it returns only `content`, dropping the result's `_meta.upstream` raw records, which
+  the GUI-06 inspector needs.
+- **Gap 3:** on `is_error` it raises `ToolError`, which the runner turns into an error
+  `tool_result`.
+- **So:** use the runner with our own MCP adapter (`beta_async_tool` around `Client.call_tool(...,
+  meta=...)` that also records `result.meta`), not the stock helper.
+
+**Spike result** (`scratchpad/mcp-spike/runner_spike.py`)
+- An `AsyncAnthropic(http_client=httpx2.AsyncClient(transport=MockTransport(handler)))` replaying
+  scripted Messages API responses drives the real runner with no API key.
+- The loop body saw `search_assets` before it ran, read its result through
+  `generate_tool_call_response()`, saw `submit_answer`, and stopped.
+- Two API requests were made, and the second carried the `tool_result`.
+- **Conclusion:** the scripted fake LLM required by the brief's tests works at the HTTP boundary,
+  with the production runner code unchanged.
+
+**Not suitable here**
+- The server-side MCP connector (`mcp_servers` with `mcp_toolset`): Anthropic connects to the MCP
+  server itself, which needs a public URL, and the brief requires us to build and show the MCP
+  client.
+- Claude Managed Agents: these run in Anthropic's sandbox, while the brief requires our own
+  orchestration, MCP client, checker and GUI trace.
+
+**Decision for Plan 4** (to record as DD-09, refining DD-02's "we write the tool loop ourselves")
+- Use the SDK tool runner as the loop, with three pieces of our own:
+  - MCP tool adapters that pass `meta` and capture `_meta.upstream`;
+  - a local `search_procedures` tool over the retrieval service;
+  - `submit_answer` (strict) intercepted in the loop body, where the deterministic checker runs.
+    A failed check is sent back with `append_messages`.
+- `max_iterations` gives the step limit.
+- Pin `anthropic`, because the runner is beta.
