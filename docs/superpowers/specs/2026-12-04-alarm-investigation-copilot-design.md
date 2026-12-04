@@ -135,7 +135,7 @@ service builds and tests on its own while sharing the contracts package.
 
 ### 4.2 Response shapes
 
-The fields Postman reads are fixed: `results[].asset_id`, `data[].alarm_id`,
+Full shapes are in `docs/api-integration.md` (refined during the Plan 1 build). The fields Postman reads are fixed: `results[].asset_id`, `data[].alarm_id`,
 `flood_windows[].start/end`, `calculation_id`. Everything else is designed by us and
 written down in `docs/api-integration.md` before code. Summary:
 
@@ -145,9 +145,9 @@ written down in `docs/api-integration.md` before code. Summary:
 | `GET /assets/{id}/metadata` | `{asset_id, name, asset_type, site, unit, manufacturer, model, install_date, criticality, operating_limits{}, related_assets: [{asset_id, name, relation}], maintenance_history: [...]}` |
 | `GET /alarms` | `{data: [alarm], pagination}` where an alarm is `{alarm_id, asset_id, alarm_name, alarm_type, severity, status, priority, start_time, end_time, ack_time, value, limit, unit_of_measure, site, unit}` |
 | `GET /alarms/{id}` | One alarm plus `{description, setpoint, related_alarm_ids}` |
-| `POST /alarms/summary` | `{time_range, groups: [{key, alarm_count, recurring_rate, avg_ack_delay_s, ...}], totals}` |
+| `POST /alarms/summary` | `{time_range, group_by, groups: [{key: {field: value}, kpis: {name: number}}], totals}` |
 | `POST /alarms/trends` | `{bucket, series: [{metric, points: [{t, value}]}]}` |
-| `POST /alarms/correlation` | `{method, pairs: [{alarm_a, alarm_b, support, confidence, lift, median_lag_minutes}]}` |
+| `POST /alarms/correlation` | `{method, lag_window_minutes, pairs: [{alarm_a, alarm_b, support, confidence, lift, median_lag_minutes}]}` |
 | `POST /alarms/flood-analysis` | `{unit, flood_windows: [{start, end, alarm_count, top_alarms}]}` |
 | `POST /alarms/rationalization-candidates` | `{candidates: [{alarm_name, asset_id, reason, recurrence, stale_minutes}]}` |
 | `POST /alarms/priority-score` | `{alarm_id, score, priority, factors: [{name, weight, value}]}` |
@@ -178,11 +178,12 @@ The data is designed so each example question has a real answer to find:
 |---|---|---|
 | Acceptance scenario | Boiler Feed Pump 101 (EastRefinery, Unit 2) | Recurring high `Discharge Pressure Low`, `Bearing Temperature High` and `Vibration High` alarms. They co-occur with `Suction Strainer DP High` on the same pump and `Level Low` on Deaerator 101 (related asset), with a 5–15 minute lag. The pattern points to strainer fouling / low NPSH → cavitation |
 | Active critical | Boiler Feed Pump 102 | Two active critical alarms (`Motor Current High`, `Discharge Pressure Low`) |
-| Compressors | Compressor C-201/C-202/C-203 (NorthPlant) | Repeated `Discharge Pressure High` linked to `Anti-Surge Valve Position Deviation` |
+| Compressors | Compressor C-201/C-202/C-203 (NorthPlant, Unit 1) | Repeated `Discharge Pressure High` linked to `Anti-Surge Valve Position Deviation` |
 | Priority | EastRefinery assets | A clear top-priority alarm through priority-score factors |
 | Motor trip | Motor M-501 (SouthPlant, Unit 5) | `Motor Trip` with related assets: driven pump P-501, MCC breaker, cooling fan |
 | Conflict | BFP-101 recommendations | The API says "acknowledge and monitor"; the manual says "after 3 recurrences in 24 h, inspect the suction strainer before restart". The copilot must catch this (FLOW-05) |
-| Floods / rationalization | EastRefinery Unit 2 | One flood window and two chattering alarms, so these tools return real data |
+| Flood | EastRefinery Unit 2 | One flood window (14 alarms in 8 minutes), so flood analysis returns real data |
+| Chattering / stale | NorthPlant Unit 4 (CT-401, TK-401) | A chattering fan alarm and a stale acknowledged tank alarm, matching the Postman rationalization bodies (NorthPlant Unit 1 and Unit 4; the compressors qualify in Unit 1 at threshold 6) |
 
 Which story answers each example question (the live eval asserts against this table):
 
