@@ -86,6 +86,16 @@ including the corrected decision.
   test greps for this).
 - **Checker:** the rules in spec §7.6 exactly. Issues go back to the model once; a second failure
   ships with `checker_warnings`.
+- **Trace id:** one per run, `uuid4().hex`, which is 32 lowercase hex characters, the W3C
+  trace-id format. Logs and any future OpenTelemetry spans therefore line up with no change.
+  OpenTelemetry export (Anthropic SDK GenAI spans, FastAPI and httpx instrumentation, a local
+  Jaeger) is an optional Plan 6 item, not part of this plan.
+- **Why our own loop** (DD-09; evidence in research-notes):
+  - the SDK tool runner is Anthropic-only (fails CLI-13);
+  - LangGraph through `langchain[mcp]` and Google ADK both work, but neither sends our `_meta`
+    trace context or keeps the result `_meta`, so each needs the same custom MCP code plus a
+    heavy stack;
+  - the user's rule: a framework only if it passes cleanly.
 - **Logging (OBS-01):** these field names are used in every relevant log event: `request_id`,
   `conversation_id`, `trace_id`, `mcp_server`, `mcp_tool`, `tool_duration_ms`, `tool_outcome`,
   `api_status`, `retry_count`, `retrieval_query`, `retrieved_doc_ids`, `retrieval_scores`,
