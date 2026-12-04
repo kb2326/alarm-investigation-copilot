@@ -9,6 +9,7 @@ from .catalog import Asset
 from .generator import Alarm
 
 RELATED_WINDOW = timedelta(minutes=15)
+RECENT_WINDOW = timedelta(hours=24)
 
 
 @dataclass(frozen=True)
@@ -63,3 +64,10 @@ class AlarmStore:
             asset_ids=sorted(neighbours),
         )
         return [a.alarm_id for a in self.query(window) if a.alarm_id != alarm.alarm_id]
+
+    def recent_count_on_asset(self, alarm: Alarm) -> int:
+        """Alarms on the same asset that started in the 24 h before this one (not itself)."""
+        window = AlarmFilter(
+            start=alarm.start_time - RECENT_WINDOW, end=alarm.start_time, asset_ids=[alarm.asset_id]
+        )
+        return len(self.query(window))

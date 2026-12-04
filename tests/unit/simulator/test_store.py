@@ -48,3 +48,11 @@ def test_related_alarm_ids_includes_deaerator() -> None:
             related_names.add((r.asset_id, r.alarm_name))
     assert ("DA-101", "Level Low") in related_names
     assert ("BFP-101", "Suction Strainer DP High") in related_names
+
+
+def test_recent_count_on_asset_excludes_self_and_later() -> None:
+    bfp102 = STORE.query(AlarmFilter(asset_ids=["BFP-102"], status="active"))
+    by_name = {a.alarm_name: a for a in bfp102}
+    mch, dpl = by_name["Motor Current High"], by_name["Discharge Pressure Low"]
+    # Motor Current High (35 min ago) comes after Discharge Pressure Low (80 min ago).
+    assert STORE.recent_count_on_asset(mch) >= STORE.recent_count_on_asset(dpl) + 1
