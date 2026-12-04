@@ -192,3 +192,59 @@ class PriorityOut(BaseModel):
     score: int = Field(description="0-100; higher is more urgent")
     priority: Literal["P1", "P2", "P3", "P4"]
     factors: list[PriorityFactor]
+
+
+class OperatorAction(BaseModel):
+    step: int
+    action: str
+    rationale: str
+    source: str = Field(description="Where the advice comes from: the API's alarm response rules")
+
+
+class RelatedAlarm(BaseModel):
+    alarm_id: str
+    asset_id: str
+    alarm_name: str
+    severity: str
+    start_time: datetime
+
+
+class RelatedContext(BaseModel):
+    related_alarm_ids: list[str]
+    related_alarms: list[RelatedAlarm]
+
+
+class AssetContext(BaseModel):
+    asset_id: str
+    name: str
+    asset_type: str
+    criticality: str
+    operating_limits: dict[str, float]
+    related_assets: list[RelatedAsset]
+
+
+class HistoricalPattern(BaseModel):
+    occurrences_30d: int = Field(description="Same asset and alarm name in the 30 days up to it")
+    last_occurrence: datetime | None
+    recurring: bool = Field(description="True when it occurred 3 or more times in 30 days")
+
+
+class RecommendationsOut(BaseModel):
+    alarm_id: str
+    alarm_name: str
+    asset_id: str
+    actions: list[OperatorAction]
+    related_context: RelatedContext | None
+    asset_context: AssetContext | None
+    historical_pattern: HistoricalPattern | None
+
+
+class KpiDefinition(BaseModel):
+    name: str
+    definition: str
+    formula: str
+    unit: str
+
+
+class KpiDefinitionsOut(BaseModel):
+    kpis: list[KpiDefinition]
