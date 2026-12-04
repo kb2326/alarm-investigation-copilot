@@ -93,7 +93,7 @@ def _detail(response: httpx2.Response) -> str:
     for e in errors[:5]:
         loc = ".".join(str(p) for p in e.get("loc", []) if p not in ("body", "query"))
         parts.append(f"{loc}: {e.get('msg')}")
-    return f"{message} ({'; '.join(parts)})" if parts else message
+    return f"{message.rstrip('.')} ({'; '.join(parts)})" if parts else message
 
 
 def _retry_after(response: httpx2.Response) -> float | None:
