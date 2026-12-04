@@ -42,6 +42,10 @@ testpaths = ["tests", "rag/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
+filterwarnings = [
+    # huggingface_hub on Windows without symlink rights: caching still works.
+    "ignore:.*cache-system uses symlinks.*:UserWarning",
+]
 markers = [
     "live: needs a real LLM API key",
     "contract: runs against a live simulator",
@@ -73,3 +77,8 @@ files = [
     "mcp-servers/alarm-management/alarm_mcp",
     "rag",
 ]
+
+[[tool.mypy.overrides]]
+# pyarrow publishes no type information; treat it as untyped rather than failing strict mode.
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
