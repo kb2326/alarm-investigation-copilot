@@ -385,3 +385,38 @@ Sources:
   - `AnthropicProvider` is tested at the HTTP boundary with `httpx2.MockTransport`, the technique
     the spike proved;
   - orchestration is tested with `ScriptedProvider`.
+
+## Agent frameworks spike: LangGraph and Google ADK (run 2026-12-04, timeboxed)
+
+Installed in a scratch project next to our `mcp==2.3.0` and checked against the hard needs, using
+each package's source.
+
+**LangGraph 1.2.25 + langchain-anthropic 1.8.0 + langchain-mcp-adapters 0.3.1**
+- **Install:** it installs.
+- **Fail:** `from langchain_mcp_adapters.tools import load_mcp_tools` **fails** on MCP SDK v2. It
+  imports `mcp.server.fastmcp`, which v2 renamed to `MCPServer` (the module raises "pin mcp<2 to
+  keep running v1 code").
+- **Why that blocks it:** a uv workspace resolves one MCP version for every package, and our
+  server is built on v2. LangGraph would therefore need our own MCP tool wrapper anyway, on top of
+  the LangChain dependency stack.
+
+**Google ADK 2.16.0**
+- **What works:** it installs; `McpToolset` imports and supports MCP v2; a Claude adapter is built
+  in (`google.adk.models.anthropic_llm.AnthropicLlm`, `AsyncAnthropic`), as are Gemini and
+  LiteLLM, so it is provider-neutral.
+- **Gap 1, trace ids:** `McpTool` sends `meta=` holding **only the OpenTelemetry trace carrier**
+  (`propagate.inject`), not our `trace_id`, `conversation_id` or `client_id`. Our ids would need a
+  per-call `header_provider` plus a change to our MCP server, which currently reads
+  `conversation_id` from `_meta` only.
+- **Gap 2, raw records:** it returns the whole dumped `CallToolResult`, `meta` included, as the
+  function response the **model** sees. Our `_meta.upstream` raw records would go into the prompt
+  unless after-tool callbacks strip them.
+- **Weight:** a large dependency footprint (google-genai, OpenTelemetry and more), Gemini-first.
+
+**Decision** (the user's rule: use a framework only if it passes cleanly, otherwise our own
+Python)
+- **Own provider-neutral loop,** as spec §7.2 and DD-09 say.
+- **Neither framework passed cleanly:**
+  - LangGraph's official MCP adapter doesn't run on MCP v2;
+  - ADK needs workarounds in both directions (trace ids in, raw records out), plus a server change.
+- **The SDK tool runner** fails CLI-13 (see above).
