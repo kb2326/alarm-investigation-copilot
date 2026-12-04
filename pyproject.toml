@@ -9,15 +9,17 @@ license = "MIT"
 package = false
 
 [tool.uv.workspace]
-members = ["apps/alarm-api-simulator", "connectors/obs"]
+members = ["apps/alarm-api-simulator", "connectors/obs", "mcp-servers/alarm-management"]
 
 [tool.uv.sources]
 alarm-api-simulator = { workspace = true }
+alarm-mcp = { workspace = true }
 obs = { workspace = true }
 
 [dependency-groups]
 dev = [
     "alarm-api-simulator",
+    "alarm-mcp",
     "obs",
     "pytest>=9.2",
     "pytest-cov>=7.1",
@@ -54,5 +56,9 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = ["apps/alarm-api-simulator", "connectors/obs"]
-files = ["apps/alarm-api-simulator/alarm_api_simulator", "connectors/obs/obs"]
+mypy_path = ["apps/alarm-api-simulator", "connectors/obs", "mcp-servers/alarm-management"]
+files = [
+    "apps/alarm-api-simulator/alarm_api_simulator",
+    "connectors/obs/obs",
+    "mcp-servers/alarm-management/alarm_mcp",
+]

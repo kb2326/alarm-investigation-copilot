@@ -1,4 +1,4 @@
-.PHONY: setup lint format test sim contract
+.PHONY: setup lint format test sim mcp contract
 
 setup:
 	uv sync
@@ -13,10 +13,13 @@ format:
 	uv run ruff check --fix .
 
 test:
-	uv run pytest --cov=apps --cov=connectors --cov-report=term --cov-report=xml
+	uv run pytest --cov=apps --cov=connectors --cov=mcp-servers --cov-report=term --cov-report=xml
 
 sim:
 	uv run python -m alarm_api_simulator
+
+mcp:
+	uv run python -m alarm_mcp
 
 contract:
 	mkdir -p var && bash scripts/contract.sh
