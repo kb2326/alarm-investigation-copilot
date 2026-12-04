@@ -1,4 +1,4 @@
-.PHONY: setup lint format test sim mcp ingest contract
+.PHONY: setup lint format test sim mcp ingest retrieval contract
 
 setup:
 	uv sync
@@ -23,6 +23,9 @@ mcp:
 
 ingest:
 	uv run python -m rag.ingestion
+
+retrieval:
+	uv run python -m rag.retrieval
 
 contract:
 	mkdir -p var && bash scripts/contract.sh
