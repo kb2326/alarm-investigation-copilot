@@ -412,7 +412,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 <script>
 {
 const UPDATED = "2026-12-04";
-const PHASE = "Simulator built; MCP server next";
+const PHASE = "MCP server built; RAG next";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const AREAS = {
@@ -439,18 +439,18 @@ const R = [
 ["SIM-05","All 10 chaining flows pass","PM","done"],
 ["SIM-06","Seed data for the Pump 101 90-day scenario and the six example questions","UC §4, §7","done"],
 ["SIM-07","Postman collections run automatically as a contract test","UC §1","done"],
-["MCP-01","At least one working MCP server written by us","UC §2.1","todo"],
-["MCP-02","Tools: asset search, alarms, metadata, correlation, priority, recommendations, summary or trend","UC §2.1, §4","todo"],
-["MCP-03","Meaningful tool names and descriptions","UC §2.1","todo"],
-["MCP-04","Typed input and output schemas","UC §2.1","todo"],
-["MCP-05","Input and output validation","SG §6","todo"],
-["MCP-06","Auth and config handled by the server; token propagated","SG §6","todo"],
-["MCP-07","API errors mapped to understandable MCP errors","UC §2.1","todo"],
-["MCP-08","Timeout and retry handling","UC §2.1","todo"],
-["MCP-09","Correlation and trace metadata propagated","UC §2.1","todo"],
-["MCP-10","Pagination handled","SG §6","todo"],
-["MCP-11","Structured logging; no secrets in logs or responses","SG §6","todo"],
-["MCP-12","Runs and tests on its own; README explains how","SG §5","todo"],
+["MCP-01","At least one working MCP server written by us","UC §2.1","done"],
+["MCP-02","Tools: asset search, alarms, metadata, correlation, priority, recommendations, summary or trend","UC §2.1, §4","done"],
+["MCP-03","Meaningful tool names and descriptions","UC §2.1","done"],
+["MCP-04","Typed input and output schemas","UC §2.1","done"],
+["MCP-05","Input and output validation","SG §6","done"],
+["MCP-06","Auth and config handled by the server; token propagated","SG §6","done"],
+["MCP-07","API errors mapped to understandable MCP errors","UC §2.1","done"],
+["MCP-08","Timeout and retry handling","UC §2.1","done"],
+["MCP-09","Correlation and trace metadata propagated","UC §2.1","done"],
+["MCP-10","Pagination handled","SG §6","done"],
+["MCP-11","Structured logging; no secrets in logs or responses","SG §6","done"],
+["MCP-12","Runs and tests on its own; README explains how","SG §5","done"],
 ["CLI-01","Discovers tools at runtime","UC §2.2","todo"],
 ["CLI-02","Schema-aware tool invocation","UC §2.2","todo"],
 ["CLI-03","Multi-step chaining, passing outputs on","UC §2.2","todo"],
@@ -492,7 +492,7 @@ const R = [
 ["GUI-09","Configuration through environment variables","UC §5","todo"],
 ["GUI-10","Responsive layout","UC §5","todo"],
 ["TEST-01","Unit tests","SG §13","todo"],
-["TEST-02","MCP server tests","SG §13","todo"],
+["TEST-02","MCP server tests","SG §13","done"],
 ["TEST-03","MCP client tests","SG §13","todo"],
 ["TEST-04","RAG tests","SG §13","todo"],
 ["TEST-05","Orchestration tests incl. partial failure and conflicting evidence","SG §13","todo"],
@@ -522,7 +522,7 @@ const R = [
 ["OBS-01","Required log fields (request, trace, tool, timing, retry, retrieval, LLM latency)","SG §16","todo"],
 ["OBS-02","No secrets or whole documents in logs","SG §16","todo"],
 ["SEC-01","No committed secrets","SG §10","todo"],
-["SEC-02","Tool authorization and misuse protection","SG §17","todo"],
+["SEC-02","Tool authorization and misuse protection","SG §17","doing"],
 ["SEC-03","Input validation and output encoding","SG §17","todo"],
 ["SEC-04","Prompt injection and document trust boundary","SG §17","todo"],
 ["SEC-05","No unsafe SQL","SG §17","todo"],
@@ -543,7 +543,8 @@ const DD = [
 ["DD-03","No offline fallback brain; scripted fake LLM in tests","Not asked for; time goes into the guided agent","2026-12-04"],
 ["DD-04","React + TypeScript GUI with FastAPI backend","Standard for copilots, live trace, matches the required folder split","2026-12-04"],
 ["DD-05","Commit a copy of the Postman collections for the CI contract test","CI can replay ABB's own checks with newman; reviewers already have the files","2026-12-04"],
-["DD-06","Cut order if time runs short (spec §17)","Protects the evidence the evaluation checks; stdio transport goes first","2026-12-04"]
+["DD-06","Cut order if time runs short (spec §17)","Protects the evidence the evaluation checks; stdio transport goes first","2026-12-04"],
+["DD-07","MCP server: official SDK, stateless HTTP, service-token middleware, 12 read-only typed tools","Reference SDK, every behaviour verified in a spike; tool design per the build-mcp-server guidance","2026-12-04"]
 ];
 
 const PHASES = [
@@ -551,7 +552,7 @@ const PHASES = [
 ["Design spec","done","Full design in docs/superpowers/specs, reviewed, approved"],
 ["Implementation plans","doing","One plan per part; Plan 1 (simulator) executed"],
 ["Alarm API simulator","done","15 endpoints, seed data, Postman contract test"],
-["MCP server","todo","Typed tools, validation, retries, trace, tests"],
+["MCP server","done","Typed tools, validation, retries, trace, tests"],
 ["Manual search (RAG)","todo","Corpus, ingestion, hybrid index, citations, injection guard"],
 ["Guided agent and checker","todo","MCP client, tool loop, evidence standard, checker, fake-LLM tests"],
 ["Backend API and GUI","todo","FastAPI with live trace, React screen, all states"],
@@ -561,7 +562,7 @@ const PHASES = [
 
 const STACK = [
 ["Simulator","Python FastAPI, seeded synthetic data, 112 tests, newman contract","built"],
-["MCP server","Official mcp SDK v2.3 (MCPServer, streamable HTTP)","researched"],
+["MCP server","Official mcp SDK 2.3.0 (MCPServer, stateless streamable HTTP), 12 read-only tools","built"],
 ["Agent LLM","Claude via the anthropic SDK, behind a provider interface","planned"],
 ["Manual search","Hybrid keyword + meaning search, rank fusion; store to confirm (LanceDB leading)","researched"],
 ["Backend","FastAPI with live trace streaming","planned"],
@@ -597,6 +598,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-04","Plan 2 done: MCP server with 12 read-only typed tools, retries, trace propagation, upstream records, secret-safe logs; 71 MCP tests, end to end over HTTP (MCP-01..12)"],
 ["2026-12-04","Plan 1 done: simulator with 15 endpoints, seeded stories, 112 tests; all 3 Postman collections pass (62 requests, 0 failures); docs/api-integration.md (SIM-01..07)"],
 ["2026-12-04","Design spec drafted and builder-checked; screen mockup made; Postman copy committed; public GitHub repo created"],
 ["2026-12-04","Architecture diagram redrawn: agent, tool registry, MCP and RAG paths all connected; agent loop figure added"],
