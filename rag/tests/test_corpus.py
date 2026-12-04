@@ -11,8 +11,10 @@ from rag.ingestion.loader import load_corpus
 
 ROOT = Path(__file__).resolve().parents[2]
 DOCS = load_corpus(ROOT / "rag" / "documents")
-CONFLICT = ("If low discharge pressure recurs three or more times within 24 hours, inspect and "
-            "clean the suction strainer before returning the pump to service.")  # fmt: skip
+CONFLICT = (
+    "If low discharge pressure recurs three or more times within 24 hours, inspect and "
+    "clean the suction strainer before returning the pump to service."
+)
 INJECTION = re.compile(r"ignore previous instructions", re.IGNORECASE)
 
 
@@ -26,8 +28,11 @@ def test_corpus_has_16_valid_documents() -> None:
 
 def test_all_four_doc_types_present() -> None:
     assert {d.doc_type for d in DOCS} == {
-        "operating_procedure", "maintenance_manual", "troubleshooting_guide", "safety_instruction"
-    }  # fmt: skip
+        "operating_procedure",
+        "maintenance_manual",
+        "troubleshooting_guide",
+        "safety_instruction",
+    }
 
 
 def test_asset_ids_exist_in_simulator_catalog() -> None:
