@@ -1,10 +1,12 @@
 """Request and response models. Shapes are documented in docs/api-integration.md."""
 
 from datetime import date
+from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from .timeutil import UtcDatetime
+from .data.store import AlarmFilter
+from .timeutil import TimeRange, UtcDatetime
 
 
 class AssetSearchResult(BaseModel):
@@ -82,3 +84,102 @@ class Pagination(BaseModel):
 class AlarmPage(BaseModel):
     data: list[AlarmOut]
     pagination: Pagination
+
+
+Severity = Literal["medium", "high", "critical"]
+AlarmType = Literal["safety", "device", "process"]
+GroupField = Literal[
+    "asset_id", "asset_name", "alarm_name", "severity", "alarm_type", "site", "unit"
+]
+SummaryKpi = Literal[
+    "alarm_count", "recurring_rate", "avg_ack_delay", "critical_count", "suppression_candidate_rate"
+]
+Number = int | float | None
+
+
+class AnalysisRequest(BaseModel):
+    """Fields shared by the analysis endpoints; they all become one AlarmFilter."""
+
+    time_range: TimeRange
+    asset_ids: list[str] | None = None
+    site: str | None = None
+    unit: str | None = None
+    severity: list[Severity] | None = None
+    alarm_types: list[AlarmType] | None = None
+
+    def to_filter(self) -> AlarmFilter:
+        return AlarmFilter(
+            start=self.time_range.start_time,
+            end=self.time_range.end_time,
+            site=self.site,
+            unit=self.unit,
+            asset_ids=self.asset_ids,
+            severity=self.severity,
+            alarm_types=self.alarm_types,
+        )
+
+
+class SummaryRequest(AnalysisRequest):
+    group_by: list[GroupField] = []
+    kpis: list[SummaryKpi] = ["alarm_count"]
+
+
+class SummaryGroup(BaseModel):
+    key: dict[str, str]
+    kpis: dict[str, Number]
+
+
+class SummaryResponse(BaseModel):
+    time_range: TimeRange
+    group_by: list[GroupField]
+    groups: list[SummaryGroup]
+    totals: dict[str, Number]
+
+
+class TrendsRequest(AnalysisRequest):
+    bucket: Literal["daily", "hourly"] = "daily"
+    metrics: list[Literal["alarm_count", "avg_ack_delay"]] = ["alarm_count"]
+
+
+class TrendPoint(BaseModel):
+    t: UtcDatetime
+    value: Number
+
+
+class TrendSeries(BaseModel):
+    metric: str
+    points: list[TrendPoint]
+
+
+class TrendsResponse(BaseModel):
+    bucket: str
+    series: list[TrendSeries]
+
+
+class CorrelationRequest(BaseModel):
+    asset_ids: list[str] = Field(min_length=1)
+    time_range: TimeRange
+    correlation_method: Literal["cooccurrence"] = "cooccurrence"
+    lag_window_minutes: int = Field(15, ge=1, le=120)
+    severity_threshold: Severity = "medium"
+    min_support: int = Field(1, ge=1)
+
+
+class AlarmRef(BaseModel):
+    asset_id: str
+    alarm_name: str
+
+
+class CorrelationPair(BaseModel):
+    alarm_a: AlarmRef
+    alarm_b: AlarmRef
+    support: int
+    confidence: float
+    lift: float
+    median_lag_minutes: float
+
+
+class CorrelationResponse(BaseModel):
+    method: str
+    lag_window_minutes: int
+    pairs: list[CorrelationPair]
