@@ -386,37 +386,53 @@ Sources:
     the spike proved;
   - orchestration is tested with `ScriptedProvider`.
 
-## Agent frameworks spike: LangGraph and Google ADK (run 2026-12-04, timeboxed)
+## Agent frameworks: LangGraph and Google ADK, verified against official sources (2026-12-04)
 
-Installed in a scratch project next to our `mcp==2.3.0` and checked against the hard needs, using
-each package's source.
+Checked against the package metadata on PyPI, the official docs and repos, and the installed
+source, in a scratch project next to our `mcp==2.3.0`. An earlier draft of this section tested
+the **archived** adapter. This version corrects it.
 
-**LangGraph 1.2.25 + langchain-anthropic 1.8.0 + langchain-mcp-adapters 0.3.1**
-- **Install:** it installs.
-- **Fail:** `from langchain_mcp_adapters.tools import load_mcp_tools` **fails** on MCP SDK v2. It
-  imports `mcp.server.fastmcp`, which v2 renamed to `MCPServer` (the module raises "pin mcp<2 to
-  keep running v1 code").
-- **Why that blocks it:** a uv workspace resolves one MCP version for every package, and our
-  server is built on v2. LangGraph would therefore need our own MCP tool wrapper anyway, on top of
-  the LangChain dependency stack.
+**LangGraph 1.2.25 with the official MCP integration**
+- **The old adapter is dead.** `langchain-mcp-adapters` is archived (repo archived
+  2026-09-17; README: "no longer actively maintained… migrate to `langchain[mcp]`"). Its last
+  release, 0.3.2, pins `mcp<2.0.0` (#590, "cap mcp below 2.0.0 to prevent import failures"), and
+  0.3.1 fails to import on v2. Source: https://github.com/langchain-ai/langchain-mcp-adapters
+- **The official replacement works:** `langchain[mcp]` (1.5.2, built on `fastmcp` 4.2.6)
+  **installs and works with `mcp==2.3.0`**. Docs:
+  https://docs.langchain.com/oss/python/langchain/mcp
+- **Gap 1, trace ids:** `langchain/mcp/tools.py` calls `client.call_tool(tool.name, arguments,
+  raise_on_error=False)` with **no request `_meta`**, so our trace, conversation and client ids
+  don't travel (MCP-09).
+- **Gap 2, raw records:** results become `(content, MCPToolArtifact(structured_content=...))`.
+  The result `_meta` (our `upstream` raw records, GUI-06) is **dropped**, and error results raise,
+  dropping everything but the text.
+- **Custom tools are fine:** LangGraph agents accept any LangChain tool, so we *could* write our
+  own MCP tool wrapper and still use LangGraph (with checkpointer memory, a provider abstraction
+  and streaming).
 
-**Google ADK 2.16.0**
-- **What works:** it installs; `McpToolset` imports and supports MCP v2; a Claude adapter is built
-  in (`google.adk.models.anthropic_llm.AnthropicLlm`, `AsyncAnthropic`), as are Gemini and
-  LiteLLM, so it is provider-neutral.
-- **Gap 1, trace ids:** `McpTool` sends `meta=` holding **only the OpenTelemetry trace carrier**
-  (`propagate.inject`), not our `trace_id`, `conversation_id` or `client_id`. Our ids would need a
-  per-call `header_provider` plus a change to our MCP server, which currently reads
-  `conversation_id` from `_meta` only.
-- **Gap 2, raw records:** it returns the whole dumped `CallToolResult`, `meta` included, as the
-  function response the **model** sees. Our `_meta.upstream` raw records would go into the prompt
-  unless after-tool callbacks strip them.
-- **Weight:** a large dependency footprint (google-genai, OpenTelemetry and more), Gemini-first.
+**Google ADK 2.16.0** (docs moved to https://adk.dev)
+- **What works:**
+  - it installs; it supports `mcp<3` (so v2); `McpToolset` connects over streamable HTTP with
+    headers;
+  - Claude works over the direct Anthropic API through `AnthropicLlm` (`google-adk[extensions]`,
+    `ANTHROPIC_API_KEY`). https://adk.dev/agents/models/anthropic/
+- **Trace ids:** the documented `header_provider` sets headers on every invocation from the
+  `ReadonlyContext` (https://adk.dev/tools-custom/mcp-tools/advanced/). The `meta=` it sends
+  holds only the OpenTelemetry carrier (source), so our `conversation_id` would travel as a
+  header, which needs a small change to our MCP server.
+- **Raw records:** the documented `after_tool_callback` can replace a tool response before the
+  model sees it (https://adk.dev/callbacks/types-of-callbacks/), so the raw records could be
+  captured and stripped there.
+- **Testing:** a scripted or fake model for tests is not documented (a `BaseLlm` subclass would be
+  needed).
 
-**Decision** (the user's rule: use a framework only if it passes cleanly, otherwise our own
-Python)
-- **Own provider-neutral loop,** as spec §7.2 and DD-09 say.
-- **Neither framework passed cleanly:**
-  - LangGraph's official MCP adapter doesn't run on MCP v2;
-  - ADK needs workarounds in both directions (trace ids in, raw records out), plus a server change.
-- **The SDK tool runner** fails CLI-13 (see above).
+**Conclusion**
+- **Both frameworks *can* be used.** Neither is impossible.
+- **Neither meets our MCP needs out of the box:** trace context in, raw records out. Both need
+  custom code for MCP-09 and GUI-06 (a custom MCP tool for LangGraph; `header_provider`, a server
+  change and callbacks for ADK), plus a heavy dependency stack.
+- **What a framework would add:** memory, sessions, a provider abstraction, streaming. All are
+  small to write ourselves for one agent.
+- **Decision under the user's rule** ("use a framework only if it passes cleanly, otherwise our own
+  Python"): own provider-neutral loop (DD-09). It is a trade-off, recorded honestly, not a claim
+  that the frameworks don't work.
