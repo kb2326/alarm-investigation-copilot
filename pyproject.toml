@@ -47,6 +47,8 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+# Seeded random is the point here: reproducible synthetic data, not security.
+"apps/alarm-api-simulator/alarm_api_simulator/data/generator.py" = ["S311"]
 
 [tool.mypy]
 python_version = "3.12"
