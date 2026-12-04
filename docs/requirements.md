@@ -55,7 +55,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | CLI-05 | Handles unavailable or missing tools | UC §2.2 | todo |
 | CLI-06 | Handles partial failures (answers with what worked, says what is missing) | UC §2.2 | todo |
 | CLI-07 | The copilot reaches the Alarm API **only** through MCP | UC §2.2, SG §1, §6 | todo |
-| CLI-08 | Natural-language input and intent detection or planning | UC §3, §5 | todo |
+| CLI-08 | Natural-language input and intent detection or planning. The agent states its intent and plan, and the GUI shows them | UC §3, §5 | todo |
 | CLI-09 | Context retention across a conversation | UC §5 | todo |
 | CLI-10 | Structured final responses | UC §5 | todo |
 | CLI-11 | Graceful handling of incomplete information | UC §5 | todo |

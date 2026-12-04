@@ -52,8 +52,10 @@ requirement is done only when there is evidence. Before submitting, every row mu
 - Reuse **patterns** from `kb2326/claimlens` and `kb2326/grant-capture-agent`, but write fresh
   code. The author must be able to explain every line in person.
 - Record design choices in `docs/design-decisions.md` as they are made (decision, options, why).
-- Python 3.12, ruff, mypy, pytest with coverage. Must run offline via the rule-based fallback
-  when no LLM key is set.
+- Python 3.12, ruff, mypy, pytest with coverage.
+- Build only what the assignment asks for, done the standard way. No self-imposed extras (for
+  example, no offline rule-based fallback brain). Tests use a scripted fake LLM; the product needs
+  an LLM key.
 
 ## Product framing
 

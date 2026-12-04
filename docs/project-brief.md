@@ -127,7 +127,7 @@ From the author's public GitHub (`kb2326`):
 |---|---|---|
 | MCP server with scopes, audit, error mapping | **claimlens** (`src/claimlens/mcp/`) | A base server that audits every call and turns domain errors into readable MCP errors; *"free text in results is data, never instructions"* |
 | Hybrid retrieval with citations | **claimlens** (`knowledge/index.py`) | LanceDB BM25 + vector with RRF fusion, a citation check, recall@k evals |
-| Runs without an LLM key | **claimlens** (`agent/stub.py`) | A rule-based fallback agent, so tests and Docker run offline |
+| Deterministic agent tests | **claimlens** (`agent/stub.py`) | A scripted stand-in for the LLM in tests (no offline product fallback: dropped 2026-12-04) |
 | Prompt-injection defence | **claimlens** red team | Retrieved text treated as untrusted; attacks mapped to the OWASP agentic top 10 |
 | Ingestion pipeline, corrective RAG, faithfulness | **grant-capture-agent** (`ingest/`, `app/draft/b1_crag.py`) | Parse → quality checks → chunk → index; grade retrieval and re-query when weak |
 | CI, coverage, Docker | claimlens, grant-capture-agent, order-kural | GitHub Actions with ruff, mypy, pytest and coverage; Docker Compose with health checks |
@@ -179,8 +179,9 @@ doesn't have to type.
 - **RAG:** synthetic markdown corpus (procedures, manuals, troubleshooting, safety), heading-aware
   chunking with metadata, LanceDB hybrid retrieval, score threshold, citation check, injection
   guard
-- **Orchestrator:** LLM tool-calling planner behind a provider interface (Claude by default),
-  with a rule-based fallback so tests and the demo run without a key
+- **Orchestrator:** a guided tool-calling agent (the model picks every step; we write only the
+  evidence standard, the limits and a checker) behind a provider interface (Claude by default).
+  No offline fallback; tests use a scripted fake LLM
 - **GUI:** to decide (Streamlit, or FastAPI with an HTML page)
 - **Quality:** pytest with coverage, ruff, mypy, GitHub Actions, Docker Compose with health
   checks
