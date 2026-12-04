@@ -114,3 +114,48 @@ The evidence for and against an unconstrained ReAct loop:
 runtime (as the assignment requires: no fixed sequence), but it follows an investigation playbook
 (SOP): gather enough evidence, track hypotheses, then recommend. A checker validates evidence and
 citations before the answer is shown. Turn and time limits bound the loop.
+
+## Spec library facts (checked 2026-12-04)
+
+**LanceDB 0.42.1** (https://docs.lancedb.com)
+
+- Embedded, from a local directory: `lancedb.connect("path")`, no server.
+- Native full-text index: `table.create_index("text", config=FTS())` (`from lancedb.index import FTS`).
+- Hybrid search with our own vector:
+  `table.search(query_type="hybrid").vector(v).text(q)`, then `.rerank(...)` and `.limit(k)`.
+  `RRFReranker(K=60, return_score="all")` is the default for hybrid.
+- Scores: `_relevance_score` (hybrid, higher is better), `_distance` (vector, lower is closer),
+  `_score` (BM25).
+- `.where(sql)` prefilters by default.
+- The embedding registry has no fastembed provider, so we supply the vectors ourselves.
+
+**fastembed 0.9.1** (https://github.com/qdrant/fastembed)
+
+- Default model `BAAI/bge-small-en-v1.5`: 384 dimensions, 0.067 GB. ONNX on CPU, no torch.
+- The cache defaults to `<tmp>/fastembed_cache`; override it with `FASTEMBED_CACHE_PATH`.
+- A cross-encoder is available (`TextCrossEncoder`, for example `Xenova/ms-marco-MiniLM-L-6-v2`). Not used.
+
+**MCP SDK v2** (https://py.sdk.modelcontextprotocol.io)
+
+- Handler context: add a `ctx: Context` parameter (`from mcp.server.mcpserver import Context`).
+  - `ctx.headers` gives the HTTP headers; it is None on stdio. Headers are client input, not identity.
+  - `ctx.request_context.meta` gives the request `_meta`. This comes from the API reference;
+    there is no docs example, so a spike test comes first.
+- Client: `Client.call_tool(name, arguments, *, meta=...)`. Headers are set on the HTTP client
+  (`httpx2.AsyncClient(headers=...)` passed to `streamable_http_client(url, http_client=...)`), not
+  per call.
+- Annotations: `ToolAnnotations(read_only_hint=True, open_world_hint=False)`. They are hints, not security.
+- Errors: `ToolError` (`mcp.server.mcpserver.exceptions`) gives `is_error=True` with the message.
+  Other exceptions return a generic message. `MCPError` is a protocol error.
+- Structured output: a Pydantic or TypedDict return type gives an `output_schema` and
+  `structured_content`.
+
+**Anthropic SDK 2.17.0** (https://platform.claude.com/docs/en/agents-and-tools/tool-use/handle-tool-calls)
+
+- Manual loop: append the assistant content unchanged, then send a user message holding all the
+  `tool_result` blocks (with `is_error` where a call failed). Untrusted content stays inside `tool_result`.
+- `claude-opus-5-5`:
+  - rejects `tool_choice` `any` or `tool` with a 400; use `auto` with `strict: true` tools
+  - adaptive thinking is always on
+  - `output_config.effort` defaults to `medium`
+- `anthropic.lib.tools.mcp` exists, but it takes a v1 `ClientSession`. We don't use it.
