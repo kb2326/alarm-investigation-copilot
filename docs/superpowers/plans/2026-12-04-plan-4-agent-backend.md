@@ -66,6 +66,7 @@ including the corrected decision.
   | Variable | Default |
   |---|---|
   | `LLM_PROVIDER` | `anthropic` (or `scripted`) |
+  | `LLM_MODEL` | `claude-opus-5-5`; `.env` sets `claude-sonnet-5-5` while developing, to save budget |
   | `LLM_API_KEY` | required only when the provider is `anthropic` |
   | `LLM_MODEL`, `LLM_EFFORT`, `LLM_TIMEOUT_S` | see Model above |
   | `MCP_SERVER_URL` | `http://localhost:9000/mcp` |
@@ -326,6 +327,13 @@ including the corrected decision.
 - `docs/design-decisions.md` DD-09;
 - requirements; README; handbook; spec §7.8 refinements.
 
+- **Budget** (the user's key has $4; official prices per MTok: Opus 5.5 $4/$20, cache reads
+  $0.20; Sonnet 5.5 $2/$10; Haiku 5.5 $0.10/$0.50):
+  - live runs print tokens and an estimated cost per question;
+  - `make test-live Q=<id>` runs one question;
+  - development uses `LLM_MODEL=claude-sonnet-5-5` from `.env`; Opus 5.5 is kept for the final
+    acceptance run and the demo;
+  - the eval report records the model and cost of each run.
 - [ ] **Step 1: Write the live tests,** for the acceptance scenario plus the six example questions. They assert structure, not wording:
   - the checker passed;
   - the expected story's tools were used (the spec's question→story table);
