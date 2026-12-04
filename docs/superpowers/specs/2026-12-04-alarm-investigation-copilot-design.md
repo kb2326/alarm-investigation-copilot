@@ -381,6 +381,22 @@ The backend exposes retrieval as one local tool in the registry:
 **`search_procedures(query, doc_types?, asset_id?, asset_type?, k?)`**. This is agentic
 RAG. The model decides when and what to search, possibly several times (FLOW-01).
 
+### 6.6 Refinements made while building (Plan 3)
+
+- **Contextual header:** each chunk is indexed as `title | doc_type | section | assets` + text,
+  built from metadata, not an LLM (Anthropic Contextual Retrieval, adapted).
+- **Eval-gated:** 26 labelled queries plus 3 off-topic ones, written before the corpus; Recall@5
+  1.00, MRR 0.913.
+- **Thresholds:** cosine distance 0.38 for relevance, BM25 ≥ 6.0 for keyword-only matches,
+  0.30 for confidence.
+- **Reranker:** built, measured worse (MRR 0.869) and about 60 times slower, so it's off by
+  default.
+- **BGE query instruction** prefix kept (a tie on the eval set; the model card recommends it).
+- **Defaults:** `k` defaults to 8, max 20.
+- **Citation URI:** each passage has a stable `source` URI (`doc://<doc_id>/<section>-<n>`).
+- **Shared middleware:** the trace middleware moved to `obs.asgi`, shared with the simulator.
+- **Full detail:** `docs/rag-design.md`; rationale in DD-08.
+
 ---
 
 ## 7. Orchestration: the guided agent (CLI-01..13, FLOW-01..05)

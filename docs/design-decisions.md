@@ -112,3 +112,33 @@ Each entry gives the decision, the options considered, and the reason. The resea
   - SDK 2.3.0 source and docs: https://py.sdk.modelcontextprotocol.io/
   - the `mcp-server-dev:build-mcp-server` skill's tool-design guidance
 
+## DD-08: RAG design: standard hybrid retrieval, built on library primitives (2026-12-04)
+
+- **Options:**
+  1. a RAG framework (LangChain or LlamaIndex) with its own loaders, splitters, retrievers and stores
+  2. library primitives used directly: LanceDB for the hybrid index and RRF, fastembed for local
+     embeddings, our own loader and chunker
+  3. no RAG at all (Anthropic notes that a knowledge base under about 200k tokens can go
+     straight into the prompt with caching)
+- **Decision:** option 2.
+  - **Pipeline:** heading-based chunks with a contextual header built from metadata; BM25 plus
+    cosine vectors fused by RRF (k=60); metadata prefilters; a relevance cut and a confidence flag;
+    an injection screen that flags, never blocks; a manifest for reproducible rebuilds.
+  - **The reranker** is built but off by default, because the eval set measured it worse and
+    about 60 times slower (`docs/rag-design.md`).
+- **Why not a framework:**
+  - Each stage we need is a few lines on top of LanceDB and fastembed. A framework would add a
+    large dependency and fast-moving APIs, and would hide the exact query, filter and scoring
+    logic.
+  - The brief grades whether we can explain ingestion, chunking, filtering and ranking. CLAUDE.md
+    requires that the author can explain every line.
+  - The parts that matter most here are domain-specific anyway: SQL-safe asset filters, the
+    asset boost, the relevance and confidence thresholds, the injection flag, the manifest.
+- **Why not "just put it in the prompt":**
+  - The brief explicitly requires RAG (ingestion, chunking, embeddings, index, filtering,
+    ranking), and a real plant library holds thousands of documents.
+  - Retrieval also gives section-level citations and filtering by asset.
+- **Sources:** Anthropic "Contextual Retrieval"; LanceDB hybrid-search docs; Cormack et al. 2009
+  (RRF); the OWASP LLM Prompt Injection Prevention Cheat Sheet; the BGE model card. All are listed
+  in `docs/research-notes.md`.
+
