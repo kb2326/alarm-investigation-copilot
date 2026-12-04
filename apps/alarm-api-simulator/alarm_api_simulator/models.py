@@ -1,7 +1,7 @@
 """Request and response models. Shapes are documented in docs/api-integration.md."""
 
 from datetime import date, timedelta
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -317,3 +317,64 @@ class RecommendationResponse(BaseModel):
     related_context: RelatedContext | None
     asset_context: AssetContext | None
     historical_pattern: HistoricalPattern | None
+
+
+class CalcFilters(BaseModel):
+    start_time: UtcDatetime
+    end_time: UtcDatetime
+    unit: str | None = None
+    site: str | None = None
+
+    @model_validator(mode="after")
+    def _ordered(self) -> Self:
+        if self.start_time >= self.end_time:
+            raise ValueError("filters.start_time must be before filters.end_time")
+        return self
+
+
+CalculationTypeName = Literal[
+    "alarm_flood_index", "critical_alarm_density", "operator_response_efficiency",
+    "nuisance_alarm_score",
+]  # fmt: skip
+
+
+class CalcGenerateRequest(BaseModel):
+    calculation_type: CalculationTypeName
+    filters: CalcFilters
+
+
+class CalcGenerateResponse(BaseModel):
+    calculation_id: str
+    calculation_type: str
+    language: Literal["python"] = "python"
+    code: str
+    filters: CalcFilters
+
+
+class CalcExecuteRequest(BaseModel):
+    calculation_id: str
+    filters: CalcFilters | None = None
+
+
+class CalcResultOut(BaseModel):
+    value: float
+    unit: str
+    details: dict[str, Any]
+
+
+class CalcExecuteResponse(BaseModel):
+    calculation_id: str
+    calculation_type: str
+    result: CalcResultOut
+    computed_at: UtcDatetime
+
+
+class KpiDefinition(BaseModel):
+    name: str
+    definition: str
+    formula: str
+    unit: str
+
+
+class KpiDefinitionsResponse(BaseModel):
+    kpis: list[KpiDefinition]

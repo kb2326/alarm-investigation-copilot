@@ -11,7 +11,7 @@ from .data.store import AlarmStore
 from .errors import install_error_handlers
 from .faults import FaultPlan
 from .middleware import TraceMiddleware
-from .routes import alarms, analysis, assets, debug, health
+from .routes import alarms, analysis, assets, debug, health, platform
 from .settings import Settings
 
 
@@ -21,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app = FastAPI(title="Alarm Management API Simulator", version="0.1.0")
     app.state.settings = settings
     app.state.faults = FaultPlan.parse(settings.faults)
+    app.state.calculations = {}
     now = settings.sim_now or datetime.now(UTC)
     app.state.now = now
     app.state.store = AlarmStore(generate_alarms(now, settings.seed), ASSETS)
@@ -30,6 +31,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(assets.router)
     app.include_router(analysis.router)
     app.include_router(alarms.router)
+    app.include_router(platform.router)
     if settings.debug_routes:
         app.include_router(debug.router)
     return app
