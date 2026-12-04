@@ -1,0 +1,129 @@
+# Alarm Investigation Copilot
+
+An operator clicks **Investigate** on an alarm, or asks in plain English. The copilot gathers
+evidence from an Alarm Management API through **MCP tools**, finds the matching **operating
+procedures** with RAG, and returns one answer in which every cause and action is **cited**,
+next to a full **tool trace**.
+
+> **Status:** design approved, build in progress. Commands below marked *(planned)* are
+> being built. See [design spec](docs/superpowers/specs/2026-12-04-alarm-investigation-copilot-design.md)
+> and [requirements](docs/requirements.md).
+
+## What it does
+
+- **Answers in the ISA-18.2 shape:** what we saw → likely cause → consequence → actions → evidence
+- **Plans its own path:** a guided agent chooses tools from schemas discovered at runtime. No question has a hard-coded sequence
+- **Checks API advice against the manuals:** compares API recommendations with procedure text and flags conflicts
+- **Shows its work:** citations to document sections, plus an expandable trace with raw requests and responses, retries and errors
+- **Treats documents as data:** retrieved text is never followed as instructions, and suspicious passages are flagged
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U([Operator / engineer]) --> GUI[React GUI]
+    GUI <-->|JSON + live SSE trace| API[Chat API<br/>FastAPI]
+    API --> AG[Guided agent]
+    AG <--> LLM[(Claude API)]
+    AG <--> REG[Tool registry]
+    AG --> CHK[Checker<br/>citations · evidence · conflicts]
+    CHK --> API
+
+    REG <--> MCPC[MCP client]
+    subgraph auth [Bearer-token boundary]
+        MCPS[MCP server<br/>alarm-management] <-->|trace headers| SIM[Alarm API<br/>simulator]
+    end
+    MCPC <-->|streamable HTTP| MCPS
+
+    REG <--> RET[Retrieval service]
+    RET <--> IDX[(Hybrid index<br/>BM25 + vectors)]
+    ING[Ingestion] --> IDX
+    DOCS[/Procedures · manuals ·<br/>troubleshooting · safety/] --> ING
+
+    REG -.-> OBS[Structured logs + trace]
+```
+
+The copilot reaches the Alarm API **only** through the MCP server. MCP and RAG both run inside
+the same agent loop, which produces one cited answer.
+
+## Stack
+
+| Layer | Choice |
+|---|---|
+| GUI | React + TypeScript (Vite) |
+| Backend / agent | Python 3.12, FastAPI, Anthropic SDK (`claude-opus-5-5`, replaceable provider) |
+| MCP | Official `mcp` Python SDK v2, streamable HTTP |
+| RAG | LanceDB (embedded hybrid search, RRF), fastembed `bge-small-en-v1.5` |
+| Alarm API | FastAPI simulator matching the supplied Postman collections |
+| Quality | pytest, ruff, mypy, Vitest, newman, GitHub Actions, Docker Compose |
+
+## MCP tools
+
+All tools are read-only.
+
+| Tool | Purpose |
+|---|---|
+| `search_assets` | Resolve an asset name to an ID |
+| `get_asset_metadata` | Asset details and related assets |
+| `list_alarms` / `get_alarm` | Alarms by asset, severity, status, site or window; one alarm in detail |
+| `summarize_alarms` / `get_alarm_trends` | Counts, recurrence and acknowledgement KPIs over time |
+| `correlate_alarms` | Co-occurring alarms, which are candidate contributing factors |
+| `analyze_alarm_floods` / `find_rationalization_candidates` | Floods, chattering and stale alarms |
+| `score_alarm_priority` | Priority score and the factors behind it |
+| `get_operator_recommendations` | The API's recommended operator actions |
+| `list_kpi_definitions` | KPI meanings |
+
+Full schemas: `docs/mcp-tool-catalog.md` *(planned)*.
+
+## RAG corpus
+
+There are about 16 synthetic Markdown documents in `rag/documents/`: operating procedures,
+maintenance manuals, troubleshooting guides and safety instructions, each with metadata
+(type, assets, revision). Ingestion chunks them by heading, embeds the chunks and builds a
+hybrid index. Details: `docs/rag-design.md` *(planned)*.
+
+## Quick start *(planned)*
+
+```bash
+cp .env.example .env          # set LLM_API_KEY
+docker compose up --build     # simulator, MCP server, retrieval, backend, GUI
+open http://localhost:3000
+```
+
+| Service | Port |
+|---|---|
+| Alarm API simulator | 8000 |
+| MCP server | 9000 (`/mcp`) |
+| Retrieval | 8100 |
+| Backend | 8080 |
+| GUI | 3000 |
+
+## Tests *(planned)*
+
+```bash
+make test        # unit, MCP, RAG, orchestration, e2e (scripted fake LLM; no key needed)
+make contract    # Postman collections via newman against the simulator
+make test-live   # acceptance scenario + example questions against real Claude (needs LLM_API_KEY)
+```
+
+## Sample questions
+
+- *Investigate recurring high-severity alarms for Boiler Feed Pump 101 over the last 90 days,
+  identify likely contributing factors, retrieve the relevant operating procedure, and provide
+  recommended actions with source evidence.* (acceptance scenario)
+- Show active critical alarms for Boiler Feed Pump 102 and recommend immediate actions.
+- Are the API recommendations consistent with the maintenance manual?
+
+## Docs
+
+[Requirements](docs/requirements.md) ·
+[Design spec](docs/superpowers/specs/2026-12-04-alarm-investigation-copilot-design.md) ·
+[Design decisions](docs/design-decisions.md) · [Research notes](docs/research-notes.md)
+
+## Assumptions and limitations
+
+- The Alarm API is a local simulator with seeded synthetic data. Its response shapes beyond the
+  fields Postman checks are our own design.
+- The product needs an LLM API key. There is no offline mode.
+- Conversations are held in memory and last only for the session.
+- The full list will be in `docs/known-limitations.md` *(planned)*.
