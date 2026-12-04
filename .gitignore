@@ -29,3 +29,6 @@ var/
 Thumbs.db
 .vscode/
 .idea/
+
+# Local browser-check artifacts
+.playwright-mcp/
