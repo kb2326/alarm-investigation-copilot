@@ -70,13 +70,13 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | RAG-02 | Ingestion and text extraction, run by a command or script | UC §2.3, SG §8 | done: `python -m rag.ingestion` / `make ingest`, `test_cli_prints_summary` |
 | RAG-03 | Chunking with metadata capture | UC §2.3 | done: heading chunker with metadata, `rag/tests/test_chunker.py` |
 | RAG-04 | Embeddings (or an equivalent method) and a vector or hybrid index | UC §2.3 | done: fastembed bge-small + LanceDB hybrid index, `rag/tests/test_index.py` |
-| RAG-05 | Retrieval filtering | UC §2.3 | done: SQL-safe asset/doc-type prefilters, `test_asset_filter_keeps_general_and_excludes_other_assets` |
+| RAG-05 | Retrieval filtering | UC §2.3 | done: SQL-safe asset/doc-type prefilters (an id also matches its asset types), `test_asset_filter_keeps_general_and_excludes_other_assets`, `test_asset_id_filter_keeps_type_level_documents` |
 | RAG-06 | Ranking or reranking | SG §7 | done: RRF k=60 + asset boost; reranker measured (`docs/rag-design.md`), `test_rerank.py` |
 | RAG-07 | Source citations, correct and visible in the GUI | UC §2.3, SG §13 | doing: citation fields and `source` URIs in every passage (`docs/rag-examples.md`); GUI display in Plan 5 |
 | RAG-08 | Grounded answer generation | UC §2.3 | doing: retrieval returns cited passages; grounded answer generation in Plan 4 |
-| RAG-09 | No-result and low-confidence handling | UC §2.3 | done: relevance cut, `low_confidence`, `test_nonsense_query_returns_no_results`, eval off-topic gate |
-| RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | done (service layer): normalised injection screen, `test_injection.py`, `test_planted_passage_marked_suspicious_when_retrieved`; prompt/checker layers in Plan 4 |
-| RAG-11 | Reproducible index; a documented refresh process | SG §7, §24 | done: manifest + `ensure_index` rebuild, `test_changed_corpus_triggers_rebuild`, refresh process in `docs/rag-design.md` |
+| RAG-09 | No-result and low-confidence handling | UC §2.3 | done: relevance cut, `low_confidence` (close or strong keyword), `test_nonsense_query_returns_no_results`, held-out eval 10/12 flagged (`test_heldout_unsupported_queries_are_mostly_flagged`) |
+| RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | doing: service layer done (normalised injection screen, `test_injection.py`, `test_planted_passage_marked_suspicious_when_retrieved`); prompt wrapping and checker layers in Plan 4 |
+| RAG-11 | Reproducible index; a documented refresh process | SG §7, §24 | done: manifest + atomic rebuild (`test_changed_corpus_triggers_rebuild`, `test_crash_mid_build_keeps_previous_index`, `test_missing_table_triggers_rebuild`), refresh process in `docs/rag-design.md` |
 | RAG-12 | The repo includes example retrieved chunks, document metadata and citation examples | SG §8 | done: `docs/rag-examples.md` (generated, test-checked), `rag/documents/README.md` |
 
 ## FLOW: Combined workflow and acceptance (UC §2.4, §4, §7)
@@ -111,7 +111,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | TEST-01 | Unit: payload construction, input validation, response parsing, tool selection, citation formatting, retrieval filtering | SG §13 | todo |
 | TEST-02 | MCP server: registration, discovery, schema validation, auth headers, pagination, timeouts, retries, error mapping, trace propagation | SG §13 | done: `tests/unit/mcp`, `tests/integration/mcp` (77 tests) |
 | TEST-03 | MCP client: connectivity, discovery, invocation, invalid arguments, missing tools, partial failure | SG §13 | todo |
-| TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | done: `rag/tests/` (82 tests incl. eval gates Recall@5 1.00, MRR 0.913) |
+| TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | done: `rag/tests/` (89 tests incl. eval gates Recall@5 1.00, MRR 0.913, held-out set) |
 | TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | todo |
 | TEST-06 | API client tests | UC §5 | doing |
 | TEST-07 | Error-path tests | UC §5 | todo |

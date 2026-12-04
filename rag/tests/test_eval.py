@@ -30,3 +30,16 @@ def test_eval_gates(report) -> None:  # type: ignore[no-untyped-def]
 def test_off_topic_queries_return_nothing(report) -> None:  # type: ignore[no-untyped-def]
     off = [q for q in report.per_query if not q.relevant]
     assert len(off) >= 3 and all(q.returned == 0 for q in off), [(q.query, q.returned) for q in off]
+
+
+def test_heldout_unsupported_queries_are_mostly_flagged(
+    built_index: tuple[Path, Manifest], embedder: FastEmbedder
+) -> None:
+    """Held-out set, never used for calibration. Measured untuned at 10/12 flagged (empty or
+    low_confidence); misses are near-domain questions ("turbine overspeed trip test"). This is
+    a regression guard, not a target to tune for."""
+    from rag.eval import heldout_flag_rate
+
+    searcher = Searcher(built_index[0], embedder, RagSettings(_env_file=None))  # type: ignore[call-arg]
+    rate = heldout_flag_rate(searcher, load_queries(ROOT / "rag/tests/eval/heldout.yaml"))
+    assert rate >= 0.75, rate

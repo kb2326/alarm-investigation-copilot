@@ -1,0 +1,15 @@
+# HELD-OUT queries: never used to choose thresholds. Plausible plant questions the corpus does
+# NOT cover, plus off-topic ones. Desired outcome: no results, or results flagged low_confidence.
+# The rate is reported in docs/rag-design.md as measured; thresholds must not be tuned on it.
+- query: "turbine overspeed trip test procedure"
+- query: "generator excitation fault response"
+- query: "hydrogen purity low in the generator casing"
+- query: "weekly diesel fire pump test run"
+- query: "phosphate dosing for boiler water chemistry"
+- query: "steam trap inspection schedule"
+- query: "chlorine leak emergency response"
+- query: "transformer oil temperature high alarm"
+- query: "how do I reset the HMI administrator password"
+- query: "what will the weather be tomorrow"
+- query: "share price of the company today"
+- query: "write a poem about pumps"

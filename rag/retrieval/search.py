@@ -6,11 +6,10 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Protocol
 
-import lancedb
 from lancedb.rerankers import RRFReranker
 
 from ..ingestion.embedder import Embedder
-from ..ingestion.index import TABLE
+from ..ingestion.index import open_index_table
 from ..settings import RagSettings
 from .injection import find_injection
 from .models import Passage, Scores, SearchFilters, SearchRequest, SearchResponse
@@ -42,18 +41,32 @@ def _quote(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-def where_clause(f: SearchFilters) -> str | None:
+def where_clause(f: SearchFilters, types_of: dict[str, set[str]] | None = None) -> str | None:
+    """SQL prefilter. An asset filter matches the asset's id, its type(s) and plant-wide
+    (``general``) documents (spec §6.3). With only an id, the types come from ``types_of``,
+    learned from the documents that name that asset."""
     parts = []
     if f.doc_types:
         parts.append(f"doc_type IN ({', '.join(_quote(t) for t in f.doc_types)})")
     if f.asset_id or f.asset_type:
+        types = {f.asset_type} if f.asset_type else set()
+        if f.asset_id and not f.asset_type:
+            types |= (types_of or {}).get(f.asset_id, set())
         scope = ["array_has(asset_types, 'general')"]
         if f.asset_id:
             scope.append(f"array_has(asset_ids, {_quote(f.asset_id)})")
-        if f.asset_type:
-            scope.append(f"array_has(asset_types, {_quote(f.asset_type)})")
+        scope += [f"array_has(asset_types, {_quote(t)})" for t in sorted(types)]
         parts.append("(" + " OR ".join(scope) + ")")
     return " AND ".join(parts) or None
+
+
+def asset_types_by_id(rows: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Map each asset id to the asset types of the documents that name it."""
+    out: dict[str, set[str]] = {}
+    for r in rows:
+        for asset_id in r["asset_ids"]:
+            out.setdefault(asset_id, set()).update(t for t in r["asset_types"] if t != "general")
+    return out
 
 
 def fts_text(query: str) -> str:
@@ -73,7 +86,11 @@ def is_relevant(hit: Hit, settings: RagSettings) -> bool:
 
 
 def is_low_confidence(top: Hit, settings: RagSettings) -> bool:
-    return top.bm25 is None and (top.distance is None or top.distance > settings.confident_distance)
+    """Confident only if the top passage is close in meaning or a strong keyword match.
+    (A weak stray keyword hit is not evidence; the spec's "no BM25 hit" wording let it pass.)"""
+    close = top.distance is not None and top.distance <= settings.confident_distance
+    strong_keywords = top.bm25 is not None and top.bm25 >= settings.min_keyword_score
+    return not (close or strong_keywords)
 
 
 class Searcher:
@@ -84,7 +101,9 @@ class Searcher:
         settings: RagSettings,
         reranker: Reranker | None = None,
     ) -> None:
-        self._table = lancedb.connect(index_dir).open_table(TABLE)
+        self._table = open_index_table(index_dir)
+        rows = self._table.to_arrow().select(["asset_ids", "asset_types"]).to_pylist()
+        self._types_of = asset_types_by_id(rows)
         self._embedder = embedder
         self._settings = settings
         self._reranker = reranker
@@ -100,7 +119,7 @@ class Searcher:
             .distance_type("cosine")
             .rerank(RRFReranker(K=RRF_K, return_score="all"))
         )
-        where = where_clause(req.filters)
+        where = where_clause(req.filters, self._types_of)
         if where:
             query = query.where(where, prefilter=True)
         rows = query.limit(max(req.k, CANDIDATES)).to_list()
@@ -110,7 +129,7 @@ class Searcher:
     def search(self, req: SearchRequest) -> SearchResponse:
         hits = self.candidates(req)
         if not hits:
-            where = where_clause(req.filters)
+            where = where_clause(req.filters, self._types_of)
             empty_scope = where is not None and self._table.count_rows(where) == 0
             return SearchResponse(results=[], low_confidence=True,
                                   reason=NO_DOCS if empty_scope else NO_MATCH)  # fmt: skip

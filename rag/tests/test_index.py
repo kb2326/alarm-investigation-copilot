@@ -6,10 +6,10 @@ import sys
 from pathlib import Path
 
 import lancedb
+import pytest
 
 from rag.ingestion.embedder import FastEmbedder
 from rag.ingestion.index import (
-    TABLE,
     Manifest,
     build_index,
     corpus_hash,
@@ -27,7 +27,7 @@ def settings(docs: Path, index: Path) -> RagSettings:
 
 def test_build_writes_table_fts_and_manifest(built_index: tuple[Path, Manifest]) -> None:
     index_dir, manifest = built_index
-    table = lancedb.connect(index_dir).open_table(TABLE)
+    table = lancedb.connect(index_dir).open_table(manifest.table)
     assert table.count_rows() == manifest.chunk_count > 40
     assert manifest.doc_count == 16 and manifest.embed_model == "BAAI/bge-small-en-v1.5"
     assert read_manifest(index_dir) == manifest
@@ -50,8 +50,8 @@ def test_build_is_reproducible(tmp_path: Path) -> None:
     b = build_index(DOCS, tmp_path / "b", fake)
     assert a.corpus_hash == b.corpus_hash == corpus_hash(DOCS)
     ids = [
-        sorted(r["chunk_id"] for r in lancedb.connect(p).open_table(TABLE).to_arrow().to_pylist())
-        for p in (tmp_path / "a", tmp_path / "b")
+        sorted(r["chunk_id"] for r in lancedb.connect(p).open_table(m.table).to_arrow().to_pylist())
+        for p, m in ((tmp_path / "a", a), (tmp_path / "b", b))
     ]
     assert ids[0] == ids[1]
 
@@ -124,3 +124,39 @@ def test_cli_prints_summary(tmp_path: Path) -> None:
         check=True,
     )
     assert json.loads(again.stdout.strip().splitlines()[-1])["rebuilt"] is False
+
+
+def test_crash_mid_build_keeps_previous_index(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import rag.ingestion.index as idx
+
+    fake = FakeEmbedder()
+    before, _ = ensure_index(settings(DOCS, tmp_path), fake)
+
+    def boom(table: object) -> None:
+        raise RuntimeError("crash while building the keyword index")
+
+    monkeypatch.setattr(idx, "_create_keyword_index", boom)
+    with pytest.raises(RuntimeError):
+        ensure_index(settings(DOCS, tmp_path), fake, force=True)
+    after = read_manifest(tmp_path)
+    assert after == before  # the manifest still points at the old, complete table
+    assert lancedb.connect(tmp_path).open_table(before.table).count_rows() == before.chunk_count
+
+
+def test_missing_table_triggers_rebuild(tmp_path: Path) -> None:
+    fake = FakeEmbedder()
+    first, _ = ensure_index(settings(DOCS, tmp_path), fake)
+    lancedb.connect(tmp_path).drop_table(first.table)
+    second, rebuilt = ensure_index(settings(DOCS, tmp_path), fake)
+    assert rebuilt and lancedb.connect(tmp_path).open_table(second.table).count_rows() > 0
+
+
+def test_rebuild_keeps_previous_table_for_live_readers(tmp_path: Path) -> None:
+    fake = FakeEmbedder()
+    first, _ = ensure_index(settings(DOCS, tmp_path), fake)
+    second, _ = ensure_index(settings(DOCS, tmp_path), fake, force=True)
+    third, _ = ensure_index(settings(DOCS, tmp_path), fake, force=True)
+    tables = set(lancedb.connect(tmp_path).list_tables().tables)
+    assert {second.table, third.table} <= tables and first.table not in tables

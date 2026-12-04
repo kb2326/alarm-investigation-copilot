@@ -389,6 +389,11 @@ RAG. The model decides when and what to search, possibly several times (FLOW-01)
   1.00, MRR 0.913.
 - **Thresholds:** cosine distance 0.38 for relevance, BM25 ≥ 6.0 for keyword-only matches,
   0.30 for confidence.
+- **Confidence rule** (replaces §6.3's "no BM25 hit" wording): confident only if the top passage
+  is close (≤ 0.30) or a strong keyword match (≥ 6.0).
+- **Asset filter:** an `asset_id` filter also matches the asset's types.
+- **Held-out eval:** 10/12 unsupported queries flagged, measured untuned.
+- **Atomic index builds:** new table, then manifest swap.
 - **Reranker:** built, measured worse (MRR 0.869) and about 60 times slower, so it's off by
   default.
 - **BGE query instruction** prefix kept (a tie on the eval set; the model card recommends it).

@@ -48,8 +48,13 @@ rag/documents/*.md                               validate query and filters (str
 - **Reproducibility and refresh (RAG-11):** `index_manifest.json` records the corpus hash (file
   names and text; line endings and README ignored), the model, the chunker version and the
   counts.
-  - `ensure_index` reuses the index when all of them match and rebuilds otherwise. The retrieval
-    service runs it at start-up.
+  - `ensure_index` reuses the index when all of them match **and** the table it names exists
+    with the expected row count. Otherwise it rebuilds. The retrieval service runs it at start-up.
+  - **Builds are atomic:** each build writes a new table (`chunks_<id>`) and only then swaps the
+    manifest in with `os.replace`. A crash part-way leaves the previous manifest pointing at the
+    previous, complete table. The previous table is kept for readers that still have it open,
+    and older ones are dropped.
+  - There is no cross-process lock. Run one ingestion at a time (see known limitations).
   - **Refresh process:** edit or add a document, then run `make ingest` or restart the service.
 
 ## Retrieval (RAG-05, RAG-06, RAG-09)
@@ -60,15 +65,19 @@ rag/documents/*.md                               validate query and filters (str
   them with **Reciprocal Rank Fusion, k=60** (Cormack et al. 2009, the default in LanceDB,
   Elasticsearch and Azure). Keyword text is stripped of query-syntax characters.
 - **Filters (prefilter):** document type, and an asset scope of
-  `asset_ids ∋ id OR asset_types ∋ type OR asset_types ∋ general`. Filtering by `BFP-101` keeps
+  `asset_ids ∋ id OR asset_types ∋ type OR asset_types ∋ general`. With only an `asset_id`, its
+  types are looked up from the documents that name it, so type-level documents (for example the
+  bearing manual for all boiler feed pumps) still match. Filtering by `BFP-101` keeps
   the pump's own documents, Boiler Feed Pump documents in general and plant-wide safety
   documents, and excludes compressor and motor documents.
 - **Ranking:** RRF, plus a 0.001 tie-break boost for passages that name the requested asset id.
 - **Relevance cut:** a passage is kept if it is close in meaning (cosine distance ≤ 0.38) **or**
   a strong keyword match (BM25 ≥ 6.0). If nothing passes, the reply is `results: []` with a
   `reason`.
-- **Confidence:** `low_confidence` is set when the top passage has no keyword hit and a distance
-  above 0.30.
+- **Confidence:** a result is confident only if its top passage is close in meaning (≤ 0.30)
+  **or** a strong keyword match (BM25 ≥ 6.0). Otherwise `low_confidence` is set. A weak stray
+  keyword hit doesn't count; the spec's original "no keyword hit" wording let it pass, and the
+  final review caught that.
 - **Response:** each passage carries `chunk_id`, `source`, `doc_id`, `title`, `doc_type`,
   `section_path`, `revision`, `effective_date`, `asset_*`, `text`, `score`,
   `scores{relevance, distance, bm25, rerank}` and `suspicious`.
@@ -96,6 +105,21 @@ rag/documents/*.md                               validate query and filters (str
   slower on CPU, because the first stage already sees all 84 chunks and a general web-trained
   model doesn't know plant terms. The default is `RAG_RERANKER=none`;
   `RAG_RERANKER=cross-encoder` keeps the option for a larger library.
+- **Held-out check, never used for calibration** (`rag/tests/eval/heldout.yaml`, 12 queries):
+  unsupported plant questions such as turbine, generator and transformer topics, plus off-topic
+  ones.
+  - Measured untuned, **10/12 are flagged** (no results, or `low_confidence`).
+  - Both misses are near-domain: "turbine overspeed trip test" landed near the motor-trip
+    procedure, and "transformer oil temperature high" near the heat-exchanger procedure, both at
+    distance 0.29.
+  - The thresholds were *not* re-tuned on this set. A test keeps the rate at or above 0.75 only
+    to catch regressions.
+- **Overfit, stated plainly:** the thresholds were chosen by looking at the gate's own off-topic
+  queries, so the main off-topic gate passes partly by construction. The held-out rate is the
+  honest number.
+  - Thresholds alone can't tell "related but unsupported" from "answered".
+  - **Plan 4's checker must not treat `low_confidence: false` as proof of grounding.** Every
+    claim still has to cite a passage that actually says it.
 - **Honest limits:** the same author wrote the corpus and the queries, and 16 documents is tiny.
   These scores show the pipeline is built correctly, not that it would perform the same on
   thousands of real documents. LLM-judged answer quality is checked later by the agent's checker

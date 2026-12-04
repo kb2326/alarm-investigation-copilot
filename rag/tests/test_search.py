@@ -52,6 +52,18 @@ def test_asset_filter_keeps_general_and_excludes_other_assets(searcher: Searcher
     assert not docs & {"OP-CMP-001", "TG-CMP-010", "OP-MTR-001", "OP-HX-001", "OP-TK-001"}
 
 
+def test_asset_id_filter_keeps_type_level_documents(searcher: Searcher) -> None:
+    # MM-BRG-001 covers all boiler feed pumps by type (no asset ids): an asset_id filter for
+    # BFP-101 must still find it (spec §6.3: match the asset's id OR its type).
+    r = searcher.search(
+        SearchRequest(
+            query="bearing temperature limit and lubrication interval",
+            filters=SearchFilters(asset_id="BFP-101"),
+        )
+    )
+    assert r.results and r.results[0].doc_id == "MM-BRG-001"
+
+
 def test_asset_type_filter(searcher: Searcher) -> None:
     r = searcher.search(
         SearchRequest(
@@ -132,15 +144,20 @@ def test_relevance_rule() -> None:
 
 
 def test_low_confidence_rule() -> None:
+    # Confident only when the top passage is close in meaning or a strong keyword match;
+    # a weak stray keyword hit (BM25 ~1-4) must not count as confidence.
     s = RagSettings(_env_file=None)  # type: ignore[call-arg]
     near = Hit(row={}, relevance=0.03, distance=s.confident_distance - 0.01, bm25=None)
     far = Hit(row={}, relevance=0.03, distance=s.confident_distance + 0.01, bm25=None)
-    far_kw = Hit(row={}, relevance=0.03, distance=s.confident_distance + 0.01, bm25=3.0)
-    assert (
-        is_low_confidence(near, s),
-        is_low_confidence(far, s),
-        is_low_confidence(far_kw, s),
-    ) == (False, True, False)
+    far_weak_kw = Hit(row={}, relevance=0.03, distance=s.confident_distance + 0.01, bm25=3.0)
+    far_strong_kw = Hit(row={}, relevance=0.03, distance=s.confident_distance + 0.05, bm25=9.0)
+    got = [is_low_confidence(h, s) for h in (near, far, far_weak_kw, far_strong_kw)]
+    assert got == [False, True, True, False]
+
+
+def test_weak_keyword_match_is_flagged_low_confidence(searcher: Searcher) -> None:
+    r = searcher.search(SearchRequest(query="chlorine leak emergency response"))
+    assert r.results == [] or r.low_confidence
 
 
 def test_results_have_citation_fields_and_source_uri(searcher: Searcher) -> None:

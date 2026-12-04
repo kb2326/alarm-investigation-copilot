@@ -70,6 +70,15 @@ def evaluate(searcher: Searcher, queries: list[dict[str, Any]], k: int = 10) -> 
     )
 
 
+def heldout_flag_rate(searcher: Searcher, queries: list[dict[str, Any]]) -> float:
+    """Share of held-out (unsupported) queries answered with no results or low_confidence."""
+    flagged = 0
+    for q in queries:
+        resp = searcher.search(SearchRequest(query=q["query"]))
+        flagged += not resp.results or resp.low_confidence
+    return flagged / (len(queries) or 1)
+
+
 def main() -> None:
     import time
 
@@ -93,6 +102,9 @@ def main() -> None:
             f"[reranker={label}] Recall@5 {rep.recall_at_5:.3f}  MRR {rep.mrr:.3f}  "
             f"{ms:.0f} ms/query"
         )
+    heldout = load_queries(Path("rag/tests/eval/heldout.yaml"))
+    rate = heldout_flag_rate(Searcher(settings.index_dir, embedder, settings), heldout)
+    print(f"held-out (never used for calibration): {rate:.0%} flagged empty/low_confidence")
     report = evaluate(Searcher(settings.index_dir, embedder, settings),
                       load_queries(Path("rag/tests/eval/queries.yaml")))  # fmt: skip
     print(

@@ -4,6 +4,8 @@ plus a manifest that makes the index reproducible and lets the service detect st
 import hashlib
 import importlib.metadata
 import json
+import os
+import uuid
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -18,11 +20,12 @@ from .chunker import CHUNKER_VERSION, Chunk, chunk_document
 from .embedder import Embedder
 from .loader import load_corpus
 
-TABLE = "chunks"
+TABLE_PREFIX = "chunks_"
 MANIFEST = "index_manifest.json"
 
 
 class Manifest(BaseModel):
+    table: str  # the LanceDB table this manifest describes (a new one per build)
     corpus_hash: str
     embed_model: str
     chunker_version: str
@@ -66,16 +69,28 @@ def _row(chunk: Chunk, vector: list[float]) -> dict[str, Any]:
     return row
 
 
+def _create_keyword_index(table: Any) -> None:
+    table.create_index("index_text", config=FTS())
+
+
 def build_index(docs_dir: Path, index_dir: Path, embedder: Embedder) -> Manifest:
+    """Build a complete new table, then switch the manifest to it atomically.
+
+    A crash part-way leaves the previous manifest pointing at the previous, complete table.
+    The previous table is kept (readers may still have it open); older ones are dropped.
+    """
     docs = load_corpus(docs_dir)
     chunks = [c for d in docs for c in chunk_document(d)]
     vectors = embedder.embed_documents([c.index_text for c in chunks])
     index_dir.mkdir(parents=True, exist_ok=True)
     db = lancedb.connect(index_dir)
-    table = db.create_table(TABLE, data=[_row(c, v) for c, v in zip(chunks, vectors, strict=True)],
-                            schema=_schema(embedder.dim), mode="overwrite")  # fmt: skip
-    table.create_index("index_text", config=FTS())
+    previous = read_manifest(index_dir)
+    name = f"{TABLE_PREFIX}{uuid.uuid4().hex[:12]}"
+    rows = [_row(c, v) for c, v in zip(chunks, vectors, strict=True)]
+    table = db.create_table(name, data=rows, schema=_schema(embedder.dim))
+    _create_keyword_index(table)
     manifest = Manifest(
+        table=name,
         corpus_hash=corpus_hash(docs_dir),
         embed_model=embedder.name,
         chunker_version=CHUNKER_VERSION,
@@ -85,7 +100,13 @@ def build_index(docs_dir: Path, index_dir: Path, embedder: Embedder) -> Manifest
         lancedb_version=importlib.metadata.version("lancedb"),
         fastembed_version=importlib.metadata.version("fastembed"),
     )
-    (index_dir / MANIFEST).write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    tmp = index_dir / f"{MANIFEST}.tmp"
+    tmp.write_text(manifest.model_dump_json(indent=2), encoding="utf-8")
+    os.replace(tmp, index_dir / MANIFEST)  # atomic switch to the new table
+    keep = {name} | ({previous.table} if previous else set())
+    for old in list(db.list_tables().tables):
+        if old.startswith(TABLE_PREFIX) and old not in keep:
+            db.drop_table(old)
     return manifest
 
 
@@ -99,13 +120,31 @@ def read_manifest(index_dir: Path) -> Manifest | None:
         return None  # unreadable manifest: treat as missing and rebuild
 
 
-def is_current(manifest: Manifest | None, docs_dir: Path, embedder: Embedder) -> bool:
+def _table_complete(index_dir: Path, manifest: Manifest) -> bool:
+    db = lancedb.connect(index_dir)
+    if not db.table_exists([manifest.table]):
+        return False
+    return bool(db.open_table(manifest.table).count_rows() == manifest.chunk_count)
+
+
+def is_current(
+    manifest: Manifest | None, index_dir: Path, docs_dir: Path, embedder: Embedder
+) -> bool:
     return (
         manifest is not None
         and manifest.corpus_hash == corpus_hash(docs_dir)
         and manifest.embed_model == embedder.name
         and manifest.chunker_version == CHUNKER_VERSION
+        and _table_complete(index_dir, manifest)
     )
+
+
+def open_index_table(index_dir: Path) -> Any:
+    """The table the current manifest points at."""
+    manifest = read_manifest(index_dir)
+    if manifest is None:
+        raise FileNotFoundError(f"no index manifest in {index_dir}; run python -m rag.ingestion")
+    return lancedb.connect(index_dir).open_table(manifest.table)
 
 
 def ensure_index(
@@ -114,6 +153,10 @@ def ensure_index(
     """Reuse the index when its manifest matches the corpus, model and chunker; else rebuild.
     Returns (manifest, rebuilt)."""
     manifest = read_manifest(settings.index_dir)
-    if not force and manifest is not None and is_current(manifest, settings.docs_dir, embedder):
+    if (
+        not force
+        and manifest is not None
+        and is_current(manifest, settings.index_dir, settings.docs_dir, embedder)
+    ):
         return manifest, False
     return build_index(settings.docs_dir, settings.index_dir, embedder), True
