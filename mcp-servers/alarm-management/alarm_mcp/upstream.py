@@ -60,7 +60,7 @@ class UpstreamError(Exception):
         self.record = record
 
 
-def _to_z(value: datetime) -> str:
+def to_z(value: datetime) -> str:
     if value.tzinfo is None:
         value = value.replace(tzinfo=UTC)  # naive means UTC, as everywhere in this project
     return value.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -68,7 +68,7 @@ def _to_z(value: datetime) -> str:
 
 def _param(value: Any) -> str:
     if isinstance(value, datetime):
-        return _to_z(value)
+        return to_z(value)
     if isinstance(value, list | tuple):
         return ",".join(_param(v) for v in value)
     if isinstance(value, bool):

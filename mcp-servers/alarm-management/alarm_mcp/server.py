@@ -5,6 +5,7 @@ from mcp.server import MCPServer
 
 from .settings import Settings
 from .tools.alarms import register_alarm_tools
+from .tools.analysis import register_analysis_tools
 from .tools.assets import register_asset_tools
 from .upstream import AlarmApiClient
 
@@ -34,4 +35,5 @@ def build_server(settings: Settings, http_client: httpx2.AsyncClient | None = No
     )
     register_asset_tools(mcp, api)
     register_alarm_tools(mcp, api)
+    register_analysis_tools(mcp, api)
     return mcp

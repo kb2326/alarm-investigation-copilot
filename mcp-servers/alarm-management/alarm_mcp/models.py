@@ -93,3 +93,102 @@ class AlarmListOut(BaseModel):
     total_items: int = Field(description="All alarms matching the filters")
     returned: int = Field(description="Alarms in this result")
     truncated: bool = Field(description="True when more matching alarms exist than were returned")
+
+
+class TimeRange(BaseModel):
+    start_time: datetime
+    end_time: datetime
+
+
+class SummaryGroup(BaseModel):
+    key: dict[str, str] = Field(description="The group_by fields and their values")
+    kpis: dict[str, float | None] = Field(description="KPI name to value (null when undefined)")
+
+
+class SummaryOut(BaseModel):
+    time_range: TimeRange
+    group_by: list[str]
+    groups: list[SummaryGroup] = Field(description="Largest alarm count first")
+    totals: dict[str, float | None]
+
+
+class TrendPoint(BaseModel):
+    t: datetime = Field(description="Bucket start (UTC)")
+    value: float | None
+
+
+class TrendSeries(BaseModel):
+    metric: str
+    points: list[TrendPoint]
+
+
+class TrendsOut(BaseModel):
+    bucket: str
+    series: list[TrendSeries]
+
+
+class AlarmRef(BaseModel):
+    asset_id: str
+    alarm_name: str
+
+
+class CorrelationPair(BaseModel):
+    alarm_a: AlarmRef = Field(description="The anchor alarm on a requested asset")
+    alarm_b: AlarmRef = Field(description="The alarm that co-occurs with it")
+    support: int = Field(description="Anchors with alarm_b within the lag window")
+    confidence: float = Field(description="support / anchor count (0-1)")
+    lift: float = Field(description="Confidence relative to chance; large for rare alarms")
+    median_lag_minutes: float = Field(
+        description="alarm_b start minus anchor start; negative = b first"
+    )
+
+
+class CorrelationOut(BaseModel):
+    method: str
+    lag_window_minutes: int
+    pairs: list[CorrelationPair]
+
+
+class TopAlarm(BaseModel):
+    alarm_name: str
+    count: int
+
+
+class FloodWindow(BaseModel):
+    start: datetime
+    end: datetime
+    alarm_count: int
+    top_alarms: list[TopAlarm]
+
+
+class FloodOut(BaseModel):
+    unit: str | None
+    site: str | None
+    threshold_count: int
+    rolling_window_minutes: int
+    flood_windows: list[FloodWindow]
+
+
+class RationalizationCandidate(BaseModel):
+    alarm_name: str
+    asset_id: str
+    reason: Literal["chattering", "stale"]
+    recurrence: int = Field(description="Occurrences of this asset and alarm name in the window")
+    stale_minutes: int | None = Field(description="Minutes open, for stale candidates")
+
+
+class RationalizationOut(BaseModel):
+    candidates: list[RationalizationCandidate]
+
+
+class PriorityFactor(BaseModel):
+    name: str
+    weight: float
+    value: float
+
+
+class PriorityOut(BaseModel):
+    alarm_id: str
+    score: int = Field(description="0-100; higher is more urgent")
+    priority: Literal["P1", "P2", "P3", "P4"]
+    factors: list[PriorityFactor]
