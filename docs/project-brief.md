@@ -182,7 +182,7 @@ doesn't have to type.
 - **Orchestrator:** a guided tool-calling agent (the model picks every step; we write only the
   evidence standard, the limits and a checker) behind a provider interface (Claude by default).
   No offline fallback; tests use a scripted fake LLM
-- **GUI:** to decide (Streamlit, or FastAPI with an HTML page)
+- **GUI:** React + TypeScript (Vite) talking to a FastAPI backend (DD-04)
 - **Quality:** pytest with coverage, ruff, mypy, GitHub Actions, Docker Compose with health
   checks
 

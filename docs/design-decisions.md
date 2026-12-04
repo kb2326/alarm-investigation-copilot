@@ -49,3 +49,16 @@ Each entry gives the decision, the options considered, and the reason. The resea
   test runs only when a key is present.
 - **Why:** the assignment doesn't ask for offline mode. The time goes into making the guided agent
   excellent, and a rule-based planner risked looking like "hard-coded answers".
+
+## DD-04: GUI: React + TypeScript (Vite) frontend, FastAPI backend (2026-12-04)
+
+- **Options:** React + TypeScript, Streamlit, Gradio, Chainlit.
+- **Decision:** React + TypeScript built with Vite in `apps/frontend`. It talks to the FastAPI
+  copilot backend in `apps/backend`.
+- **Why:**
+  - It is the standard for production copilots, and it matches the required frontend/backend split (SG §3).
+  - The tool trace can stream **live** while the guided agent works.
+  - Responsive layouts are easy (GUI-10), and it looks credible as a plant product.
+  - Streamlit reruns the page on every interaction, which fights a live trace and a two-pane
+    layout. Gradio looks like a demo. Chainlit is archived or community-maintained.
+- **Cost:** a second language and frontend tests, about 4–6 hours of the budget.
