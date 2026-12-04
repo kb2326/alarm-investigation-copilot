@@ -17,7 +17,7 @@ API spec are in `docs/assignment/`. That folder is local only and gitignored, so
 - Never commit secrets. Config comes from environment variables, and `.env.example` documents
   every one.
 - Any write operation needs explicit user confirmation.
-- The simulator must follow the Postman collections in `docs/assignment/postman/` exactly:
+- The simulator must follow the Postman collections (committed copy in `tests/contract/postman/`, from `docs/assignment/postman/`) exactly:
   paths, schemas, bearer auth, trace headers (literally `trace_id`, `x-client-id`, `x-metadata-tag`),
   pagination.
 

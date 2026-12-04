@@ -62,3 +62,21 @@ Each entry gives the decision, the options considered, and the reason. The resea
   - Streamlit reruns the page on every interaction, which fights a live trace and a two-pane
     layout. Gradio looks like a demo. Chainlit is archived or community-maintained.
 - **Cost:** a second language and frontend tests, about 4–6 hours of the budget.
+
+## DD-05: Commit a copy of the Postman collections for the CI contract test (2026-12-04)
+
+- **Options:**
+  1. commit only the three Postman collection files to `tests/contract/postman/`
+  2. keep them private and rewrite their checks as our own pytest suite
+- **Decision:** option 1. CI runs them with newman against the simulator (SIM-05, SIM-07).
+  The rest of the assignment pack stays local and uncommitted.
+- **Why:** the reviewers already have these files, and they hold only API calls and checks. Running
+  ABB's own collections is stronger evidence than our own reading of them.
+
+## DD-06: Cut order if time runs short (2026-12-04)
+
+- **Decision:** the order in spec §17. stdio transport goes first, then generated TS types,
+  responsive tabs, the separate Tools tab, live eval beyond the acceptance scenario, and finally
+  the coverage target (85% → 75%). The critical path is never cut.
+- **Why:** this protects the evidence the evaluation checks (FLOW-03 e2e, citations, trace,
+  degraded scenario, Compose, CI, docs, demo, PR).
