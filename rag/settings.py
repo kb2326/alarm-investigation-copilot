@@ -32,10 +32,15 @@ class RagSettings(BaseSettings):
     rerank_model: str = Field(
         "Xenova/ms-marco-MiniLM-L-6-v2", validation_alias=_env("rerank_model", "RAG_RERANK_MODEL")
     )
-    # Cosine distances; calibrated on the eval set (see docs/rag-design.md).
-    max_distance: float = Field(0.45, validation_alias=_env("max_distance", "RAG_MAX_DISTANCE"))
+    # Calibrated on the eval set (docs/rag-design.md): relevant top passages sat at cosine
+    # distance 0.10-0.32, off-topic queries at 0.43+; real keyword-only matches score BM25 8+,
+    # an off-topic stray word scored ~4.
+    max_distance: float = Field(0.38, validation_alias=_env("max_distance", "RAG_MAX_DISTANCE"))
     confident_distance: float = Field(
-        0.35, validation_alias=_env("confident_distance", "RAG_CONFIDENT_DISTANCE")
+        0.30, validation_alias=_env("confident_distance", "RAG_CONFIDENT_DISTANCE")
+    )
+    min_keyword_score: float = Field(
+        6.0, validation_alias=_env("min_keyword_score", "RAG_MIN_KEYWORD_SCORE")
     )
     host: str = Field("127.0.0.1", validation_alias=_env("host", "RETRIEVAL_HOST"))
     port: int = Field(8100, validation_alias=_env("port", "RETRIEVAL_PORT"))
