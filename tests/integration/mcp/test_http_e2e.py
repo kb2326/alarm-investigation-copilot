@@ -96,3 +96,54 @@ def test_readme_documents_every_env_var() -> None:
     for name in env_names:
         assert name in readme, f"README misses {name}"
         assert f"{name}=" in env_example, f".env.example misses {name}"
+
+
+def test_every_stdout_line_is_json_when_run_as_a_process() -> None:
+    """Run ``python -m alarm_mcp`` for real: in-process tests can't see stdlib log lines,
+    because pytest's logging plugin intercepts them."""
+    import os
+    import subprocess
+    import sys
+    import time
+
+    from alarm_api_simulator.app import create_app as create_sim_app
+    from alarm_api_simulator.settings import Settings as SimSettings
+
+    from tests.conftest import FIXED_NOW
+    from tests.integration.mcp.conftest import free_port, serve
+
+    sim = create_sim_app(SimSettings(sim_now=FIXED_NOW, api_token=SIM_TOKEN))
+    for sim_base in serve(sim, health="/health"):
+        port = free_port()
+        env = {**os.environ, "MCP_SERVER_TOKEN": MCP_TOKEN, "MCP_PORT": str(port),
+               "ALARM_API_BASE_URL": sim_base, "ALARM_API_TOKEN": SIM_TOKEN,
+               "PYTHONUNBUFFERED": "1"}  # fmt: skip
+        cmd = [sys.executable, "-m", "alarm_mcp"]
+        proc = subprocess.Popen(  # noqa: S603 - fixed command, our own module
+            cmd, env=env, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        )
+        try:
+            base = f"http://127.0.0.1:{port}"
+            for _ in range(100):
+                try:
+                    if httpx2.get(f"{base}/healthz", timeout=0.5).status_code == 200:
+                        break
+                except httpx2.TransportError:
+                    time.sleep(0.1)
+            import asyncio
+
+            asyncio.run(call(f"{base}/mcp", "search_assets", {"query": "pump"}, META))
+            asyncio.run(call(f"{base}/mcp", "get_alarm", {"alarm_id": "ALM-999999"}, META))
+        finally:
+            proc.terminate()
+            out, _ = proc.communicate(timeout=10)
+        lines = [ln for ln in out.splitlines() if ln.strip()]
+        assert any('"tool_call"' in ln for ln in lines), out[-2000:]
+        not_json = []
+        for ln in lines:
+            try:
+                json.loads(ln)
+            except ValueError:
+                not_json.append(ln)
+        assert not_json == [], not_json[:5]
+        assert MCP_TOKEN not in out and SIM_TOKEN not in out

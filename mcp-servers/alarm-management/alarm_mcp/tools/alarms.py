@@ -1,11 +1,13 @@
 """Alarm tools: list_alarms (follows pages), get_alarm."""
 
+import math
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from mcp import types
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import Field
 
 from ..models import AlarmDetailOut, AlarmListOut, AlarmPageIn, AlarmStatus, AlarmType, Severity
@@ -32,6 +34,8 @@ SortOrder = Annotated[
 Page = Annotated[int, Field(ge=1, description="First page to read (1-based)")]
 PageSize = Annotated[int, Field(ge=1, le=200, description="Alarms per upstream page (1-200)")]
 MaxItems = Annotated[int, Field(ge=1, le=1000, description="Stop after this many alarms (1-1000)")]
+
+MAX_PAGES = 10  # upstream requests one list_alarms call may make (SEC-02: bounded fan-out)
 
 LIST_EXPECTED = (
     "filters as documented; page_size 1-200, max_items 1-1000, ISO-8601 times with "
@@ -67,6 +71,12 @@ def register_alarm_tools(mcp: MCPServer, api: AlarmApiClient) -> None:
         page_size: PageSize = 100,
         max_items: MaxItems = 200,
     ) -> Annotated[types.CallToolResult, AlarmListOut]:
+        if math.ceil(max_items / page_size) > MAX_PAGES:
+            raise ToolError(
+                f"Invalid request: max_items {max_items} with page_size {page_size} needs more "
+                f"than {MAX_PAGES} pages. Expected: page_size of at least "
+                f"{math.ceil(max_items / MAX_PAGES)}, or a smaller max_items"
+            )
         if start_time is not None and end_time is not None:
             start_time, end_time = check_window(start_time, end_time)
         filters: dict[str, Any] = {
@@ -83,9 +93,9 @@ def register_alarm_tools(mcp: MCPServer, api: AlarmApiClient) -> None:
                 body = AlarmPageIn.model_validate(
                     await call("GET", "/alarms", params={**filters, "page": current})
                 )
-                total = body.pagination["total_items"]
+                total = body.pagination.total_items
                 alarms.extend(body.data)
-                last_page = current >= body.pagination["total_pages"]
+                last_page = current >= body.pagination.total_pages
                 if len(alarms) >= max_items or not body.data or last_page:
                     break
                 current += 1

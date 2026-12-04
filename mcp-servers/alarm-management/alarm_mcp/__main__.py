@@ -8,7 +8,9 @@ from .settings import Settings
 
 def main() -> None:
     settings = Settings()  # values come from the environment (MCP_SERVER_TOKEN is required)
-    uvicorn.run(create_app(settings), host=settings.mcp_host, port=settings.mcp_port)
+    uvicorn.run(
+        create_app(settings), host=settings.mcp_host, port=settings.mcp_port, log_config=None
+    )
 
 
 if __name__ == "__main__":

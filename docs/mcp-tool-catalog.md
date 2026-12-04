@@ -54,6 +54,8 @@ here matches what the server publishes.
 | API 404 | `No <asset\|alarm> with id <id>. Use <search_assets\|list_alarms> to find valid ids` |
 | Retries exhausted | `Alarm API unavailable after <n> attempts (last: <HTTP 503\|timeout>). Try later or continue without this data` |
 | Response doesn't match the output schema | `Alarm API returned an unexpected response for <tool>` |
+| Whole call over 60 s (retries and pages included) | `Alarm API did not finish within 60 s for <tool>. Try later or continue without this data` |
+| Unexpected server error | `Internal error in <tool>; see server logs (trace_id <id>)` |
 
 ## Asset tools
 
@@ -98,7 +100,7 @@ work_order, description}]`.
 | `sort_order` | `asc` or `desc` | `desc` | `desc` = newest, most severe or most urgent first |
 | `page` | integer ≥ 1 | 1 | first page read |
 | `page_size` | integer 1–200 | 100 | alarms per upstream page |
-| `max_items` | integer 1–1000 | 200 | stop after this many |
+| `max_items` | integer 1–1000 | 200 | stop after this many; at most 10 pages per call, so `max_items` ≤ 10 × `page_size` |
 
 Output: `{alarms[], total_items, returned, truncated}`. Each alarm has `alarm_id, asset_id,
 alarm_name, alarm_type, severity, status, priority (1–4), start_time, end_time, ack_time, value,

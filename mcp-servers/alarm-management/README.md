@@ -77,9 +77,10 @@ async with Client(streamable_http_client("http://localhost:9000/mcp", http_clien
 | Errors | Upstream errors become readable `is_error` results that say what to do next (see the catalogue) |
 | Timeouts and retries | 10 s timeout. Retries only on timeouts, connection errors, 429 and 5xx: waits of 0.5 s then 1 s with jitter, honouring `Retry-After` (capped at 10 s) |
 | Trace | `_meta` `trace_id`, `conversation_id` and `client_id` (or the HTTP headers) become the upstream headers `trace_id`, `x-client-id` and `x-metadata-tag` |
-| Pagination | `list_alarms` follows pages up to `max_items` and reports `total_items`, `returned` and `truncated` |
+| Pagination | `list_alarms` follows pages up to `max_items` (at most 10 pages per call) and reports `total_items`, `returned` and `truncated` |
+| Bounded calls | Each tool call has a 60 s deadline, retries and pages included. Unexpected failures still return a traced `is_error` result |
 | Raw record | Each result's `_meta.upstream` lists every upstream request (method, path, query, body, status, timing, attempts, response headers). It never includes credentials |
-| Logging | One JSON `tool_call` line per call: tool, trace ids, outcome, error kind, duration, attempts, upstream status. Secret-looking keys are redacted |
+| Logging | Every stdout line is JSON, including uvicorn and SDK lines. One `tool_call` line per call that reaches the handler: tool, trace ids, outcome, error kind, duration, attempts, upstream status. Calls the SDK rejects for bad arguments are logged by the SDK. Secret-looking keys are redacted |
 
 ## Tests
 

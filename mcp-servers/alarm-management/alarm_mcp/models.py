@@ -81,11 +81,18 @@ class AlarmDetailOut(AlarmOut):
     )
 
 
+class PaginationIn(BaseModel):
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+
+
 class AlarmPageIn(BaseModel):
     """One page of GET /alarms, as the API returns it (used while following pages)."""
 
     data: list[dict[str, Any]]
-    pagination: dict[str, int]
+    pagination: PaginationIn
 
 
 class AlarmListOut(BaseModel):

@@ -10,6 +10,7 @@ from collections.abc import Awaitable, Callable, Mapping
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
+import anyio
 import structlog
 from mcp import types
 from mcp.server.mcpserver import Context
@@ -22,6 +23,9 @@ from .upstream import AlarmApiClient, UpstreamError, UpstreamRecord
 log = structlog.get_logger("alarm_mcp")
 
 WINDOW_EXPECTED = "ISO-8601 times with start_time before end_time, e.g. 2026-09-05T08:00:00Z"
+# Upper bound on one tool call, retries and pages included, so no argument or slow upstream can
+# hold a call open indefinitely (SEC-02, MCP-08).
+TOOL_DEADLINE_S = 60.0
 CREDENTIALS_MESSAGE = (
     "Alarm API rejected the server's credentials (configuration problem, not retryable)"
 )
@@ -149,7 +153,15 @@ async def run_tool_many(
         trace_id=trace.trace_id, client_id=trace.client_id, metadata_tag=headers["x-metadata-tag"]
     ):
         try:
-            body = await calls(call)
+            with anyio.fail_after(TOOL_DEADLINE_S):
+                body = await calls(call)
+        except TimeoutError:
+            done("error", "deadline")
+            msg = (
+                f"Alarm API did not finish within {TOOL_DEADLINE_S:g} s for {tool}. "
+                "Try later or continue without this data"
+            )
+            return _result(msg, records, trace, is_error=True)
         except ValidationError:  # an intermediate upstream body (e.g. a page) had the wrong shape
             done("error", "bad_response")
             msg = f"Alarm API returned an unexpected response for {tool}"
@@ -157,6 +169,11 @@ async def run_tool_many(
         except UpstreamError as e:
             done("error", e.kind)
             msg = error_message(e, tool=tool, expected=expected, not_found=not_found)
+            return _result(msg, records, trace, is_error=True)
+        except Exception:  # a bug or an unforeseen upstream shape: still a logged, traced result
+            log.exception("tool_failed", tool=tool)
+            done("error", "internal")
+            msg = f"Internal error in {tool}; see server logs (trace_id {trace.trace_id})"
             return _result(msg, records, trace, is_error=True)
         try:
             out = out_model.model_validate(body)

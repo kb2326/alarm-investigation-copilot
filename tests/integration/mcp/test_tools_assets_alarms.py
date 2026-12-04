@@ -106,3 +106,25 @@ async def test_tools_listed_with_annotations_title_and_output_schema(mcp_client:
         assert {k: getattr(t.annotations, k) for k in READ_ONLY} == READ_ONLY, name
         props = t.input_schema["properties"]
         assert all(p.get("description") for p in props.values()), name
+
+
+async def test_list_alarms_page_fanout_is_bounded(mcp_client: McpCalls) -> None:
+    r = await mcp_client.call_tool("list_alarms", {"page_size": 1, "max_items": 1000})
+    assert r.is_error and "upstream" not in (r.meta or {})  # rejected before any call
+    text = r.content[0].text
+    assert "more than 10 pages" in text and "page_size of at least 100" in text
+    ok_call = await mcp_client.call_tool("list_alarms", {"page_size": 20, "max_items": 200})
+    assert not ok_call.is_error and len(ok_call.meta["upstream"]) == 10
+
+
+async def test_list_alarms_truncation_across_pages(mcp_client: McpCalls) -> None:
+    base = {"asset_id": "BFP-101", "page_size": 50}
+    total = (
+        await mcp_client.call_tool("list_alarms", {**base, "max_items": 1})
+    ).structured_content["total_items"]
+    rest = total - 50  # starting at page 2
+    full = await mcp_client.call_tool("list_alarms", {**base, "page": 2, "max_items": rest})
+    sc = full.structured_content
+    assert (sc["returned"], sc["truncated"]) == (rest, False)
+    cut = await mcp_client.call_tool("list_alarms", {**base, "page": 2, "max_items": rest - 1})
+    assert cut.structured_content["truncated"] is True

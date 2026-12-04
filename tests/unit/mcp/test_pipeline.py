@@ -159,3 +159,61 @@ async def test_one_log_event_per_call(ok_call: bool) -> None:
     assert e["error_kind"] == (None if ok_call else "not_found")
     assert e["attempts"] == 1 and e["upstream_status"] == (200 if ok_call else 404)
     assert "sekret-api-token" not in str(logs) and "authorization" not in str(logs).lower()
+
+
+async def test_unexpected_exception_becomes_internal_error_with_record() -> None:
+    import alarm_mcp.pipeline as pl
+
+    async def boom(call: Any) -> Any:
+        await call("GET", "/x")
+        raise RuntimeError("bug")
+
+    script = Script([ok({"value": 1})])
+    mcp = server_with(script)
+
+    @mcp.tool()
+    async def broken(ctx: Context) -> Annotated[types.CallToolResult, Out]:
+        api = AlarmApiClient("http://api", SecretStr("s"), 1, 1,
+                             http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(script),
+                                                            base_url="http://api"))  # fmt: skip
+        return await pl.run_tool_many(ctx, api, tool="broken", out_model=Out, expected="x",
+                                      calls=boom)  # fmt: skip
+
+    script.steps.append(ok({"value": 1}))
+    with capture_logs() as logs:
+        async with Client(mcp) as c:
+            r = await c.call_tool("broken", {})
+    assert r.is_error and r.content[0].text.startswith("Internal error in broken")
+    assert r.meta["upstream"][0]["path"] == "/x"
+    event = next(e for e in logs if e["event"] == "tool_call")
+    assert (event["outcome"], event["error_kind"]) == ("error", "internal")
+
+
+async def test_tool_deadline_bounds_total_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    import asyncio
+
+    import alarm_mcp.pipeline as pl
+
+    monkeypatch.setattr(pl, "TOOL_DEADLINE_S", 0.2)
+
+    async def slow(request: httpx2.Request) -> httpx2.Response:
+        await asyncio.sleep(5)
+        return ok({"value": 1})
+
+    mcp = MCPServer("t")
+    api = AlarmApiClient("http://api", SecretStr("s"), 10, 1,
+                         http_client=httpx2.AsyncClient(transport=httpx2.MockTransport(slow),
+                                                        base_url="http://api"))  # fmt: skip
+
+    @mcp.tool()
+    async def sleepy(ctx: Context) -> Annotated[types.CallToolResult, Out]:
+        return await run_tool(ctx, api, tool="sleepy", method="GET", path="/x", out_model=Out,
+                              expected="x")  # fmt: skip
+
+    started = asyncio.get_running_loop().time()
+    async with Client(mcp) as c:
+        r = await c.call_tool("sleepy", {})
+    assert asyncio.get_running_loop().time() - started < 2
+    assert r.is_error and r.content[0].text == (
+        "Alarm API did not finish within 0.2 s for sleepy. Try later or continue without this data"
+    )
