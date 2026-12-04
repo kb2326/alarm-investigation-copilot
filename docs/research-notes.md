@@ -362,11 +362,26 @@ Sources:
 - Claude Managed Agents: these run in Anthropic's sandbox, while the brief requires our own
   orchestration, MCP client, checker and GUI trace.
 
-**Decision for Plan 4** (to record as DD-09, refining DD-02's "we write the tool loop ourselves")
-- Use the SDK tool runner as the loop, with three pieces of our own:
-  - MCP tool adapters that pass `meta` and capture `_meta.upstream`;
-  - a local `search_procedures` tool over the retrieval service;
-  - `submit_answer` (strict) intercepted in the loop body, where the deterministic checker runs.
-    A failed check is sent back with `append_messages`.
-- `max_iterations` gives the step limit.
-- Pin `anthropic`, because the runner is beta.
+**Decision for Plan 4: corrected after re-reading the requirements** (recorded as DD-09)
+- **The runner** covers per-step tracing, limits and the checker hand-back through its hooks.
+  What it can't give is **CLI-13 (a replaceable LLM provider)**: the runner *is* the loop, and it
+  lives inside one vendor's SDK. Swapping providers would mean rewriting the orchestration.
+- **The official guidance's own exceptions** for writing a manual loop include "control flow
+  [that] doesn't fit the runner's per-turn hooks" and avoiding the beta dependency. A graded
+  provider-neutral requirement is that kind of case.
+- **So we keep the spec's design** (§7.2–7.3): a small loop of our own behind
+  `LLMProvider.turn()`, with `AnthropicProvider` and `ScriptedProvider`. A new vendor is one new
+  class.
+- **We keep the runner's lessons** in `AnthropicProvider`:
+  - handle `stop_reason` `max_tokens` and `refusal` (never run tools from a truncated or refused
+    turn);
+  - return all of a turn's tool results in one user message;
+  - `tool_choice` `auto`, plus a check that `submit_answer` was called (Opus 5.5 rejects forced
+    tool choice);
+  - `strict: true` with `anthropic.transform_schema(AnswerCard)`;
+  - `cache_control` on the last tool definition and on the system prompt (prompt caching);
+  - explicit SDK `max_retries`.
+- **Testing:**
+  - `AnthropicProvider` is tested at the HTTP boundary with `httpx2.MockTransport`, the technique
+    the spike proved;
+  - orchestration is tested with `ScriptedProvider`.
