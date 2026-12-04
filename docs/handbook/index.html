@@ -360,9 +360,9 @@ const AREAS = {
 };
 
 const R = [
-["SIM-01","All 15 Postman endpoints with the same paths, methods, bodies and responses","UC §1","todo"],
+["SIM-01","All 15 Postman endpoints: same paths, methods and bodies; every response field the tests read exists","UC §1","todo"],
 ["SIM-02","Bearer-token authentication","UC §1","todo"],
-["SIM-03","Trace headers X-Trace-Id, X-Client-Id and the metadata tag","UC §1","todo"],
+["SIM-03","Trace headers trace_id, x-client-id, x-metadata-tag accepted, logged and echoed","UC §1","todo"],
 ["SIM-04","Pagination as Postman defines it","UC §1","todo"],
 ["SIM-05","All 10 chaining flows pass","PM","todo"],
 ["SIM-06","Seed data for the Pump 101 90-day scenario and the six example questions","UC §4, §7","todo"],
@@ -523,6 +523,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-04","Postman reviewed: trace header names corrected; response shapes are ours to design (SIM-01, SIM-03)"],
 ["2026-12-04","Handbook created; DD-01 to DD-04 recorded; requirements baseline locked"]
 ];
 

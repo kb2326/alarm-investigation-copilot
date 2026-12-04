@@ -19,9 +19,9 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SIM-01 | The simulator implements all 15 Postman endpoints with the same paths, methods, request bodies and response shapes | UC §1, PM | todo |
+| SIM-01 | The simulator implements all 15 Postman endpoints with the same paths, methods, query parameters and request bodies. Every response field the collections read exists (`results[].asset_id`, `data[].alarm_id`, `flood_windows[].start/end`, `calculation_id`). The collections include no saved responses, so the remaining response shapes are designed by us and documented in `docs/api-integration.md` | UC §1, PM | todo |
 | SIM-02 | Bearer-token authentication on every endpoint except where Postman says otherwise | UC §1, PM | todo |
-| SIM-03 | Trace headers (`X-Trace-Id`, `X-Client-Id`) and the metadata tag are accepted and echoed as Postman expects | UC §1, PM | todo |
+| SIM-03 | The trace headers Postman sends (`trace_id`, `x-client-id`, `x-metadata-tag`) are accepted on every endpoint, logged, and echoed back | UC §1, PM | todo |
 | SIM-04 | Pagination works as Postman defines it | UC §1, PM | todo |
 | SIM-05 | All 10 chaining flows in `postman/chaining/` pass against the simulator | UC §1, PM | todo |
 | SIM-06 | Seeded synthetic data supports the acceptance scenario (Boiler Feed Pump 101, recurring high-severity alarms over 90 days) and the six example questions | UC §4, §7 | todo |

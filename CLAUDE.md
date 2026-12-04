@@ -18,7 +18,7 @@ API spec are in `docs/assignment/`. That folder is local only and gitignored, so
   every one.
 - Any write operation needs explicit user confirmation.
 - The simulator must follow the Postman collections in `docs/assignment/postman/` exactly:
-  paths, schemas, bearer auth, trace headers (`X-Trace-Id`, `X-Client-Id`, metadata tag),
+  paths, schemas, bearer auth, trace headers (literally `trace_id`, `x-client-id`, `x-metadata-tag`),
   pagination.
 
 ## Required acceptance scenario
