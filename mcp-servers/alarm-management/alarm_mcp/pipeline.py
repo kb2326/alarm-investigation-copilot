@@ -150,6 +150,10 @@ async def run_tool_many(
     ):
         try:
             body = await calls(call)
+        except ValidationError:  # an intermediate upstream body (e.g. a page) had the wrong shape
+            done("error", "bad_response")
+            msg = f"Alarm API returned an unexpected response for {tool}"
+            return _result(msg, records, trace, is_error=True)
         except UpstreamError as e:
             done("error", e.kind)
             msg = error_message(e, tool=tool, expected=expected, not_found=not_found)

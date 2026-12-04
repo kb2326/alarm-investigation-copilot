@@ -9,8 +9,14 @@ from typing import Any
 import httpx2
 import pytest
 import uvicorn
+from alarm_api_simulator.app import create_app as create_sim_app
+from alarm_api_simulator.settings import Settings as SimSettings
 from alarm_mcp.app import create_app
+from alarm_mcp.server import build_server
 from alarm_mcp.settings import Settings
+from mcp.client import Client
+
+from tests.conftest import FIXED_NOW
 
 MCP_TOKEN = "test-mcp-token"
 
@@ -48,3 +54,36 @@ def mcp_settings() -> Settings:
 @pytest.fixture
 def mcp_http(mcp_settings: Settings) -> Iterator[str]:
     yield from serve(create_app(mcp_settings))
+
+
+def sim_http_client(**sim_kw: Any) -> httpx2.AsyncClient:
+    """An HTTP client whose requests go straight into an in-process simulator."""
+    sim = create_sim_app(SimSettings(sim_now=FIXED_NOW, **sim_kw))
+    return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=sim), base_url="http://sim")
+
+
+class McpCalls:
+    """Opens an in-memory MCP client per call.
+
+    pytest-asyncio sets up and tears down async fixtures in different tasks, which anyio's
+    cancel scopes (inside ``Client``) reject; a client per call stays within one task.
+    """
+
+    def __init__(self, server: Any) -> None:
+        self.server = server
+
+    async def call_tool(
+        self, name: str, args: dict[str, Any] | None = None, meta: Any = None
+    ) -> Any:
+        async with Client(self.server) as c:
+            return await c.call_tool(name, args or {}, meta=meta)
+
+    async def list_tools(self) -> Any:
+        async with Client(self.server) as c:
+            return await c.list_tools()
+
+
+@pytest.fixture
+def mcp_client(mcp_settings: Settings) -> McpCalls:
+    """MCP client -> MCP server -> in-process simulator (pinned SIM_NOW), all in memory."""
+    return McpCalls(build_server(mcp_settings, http_client=sim_http_client()))

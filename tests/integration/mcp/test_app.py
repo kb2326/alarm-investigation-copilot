@@ -26,8 +26,8 @@ def test_mcp_with_wrong_or_non_ascii_token_is_401(mcp_http: str) -> None:
         assert r.status_code == 401, value
 
 
-async def test_mcp_with_token_lists_zero_tools(mcp_http: str) -> None:
+async def test_mcp_with_token_lists_tools(mcp_http: str) -> None:
     http = httpx2.AsyncClient(headers={"Authorization": f"Bearer {MCP_TOKEN}"})
     async with Client(streamable_http_client(f"{mcp_http}/mcp", http_client=http)) as c:
         tools = await c.list_tools()
-    assert tools.tools == []
+    assert "search_assets" in {t.name for t in tools.tools}
