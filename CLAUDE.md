@@ -37,6 +37,13 @@ plan task, test and PR names the requirement IDs it covers (for example `MCP-08`
 requirement is done only when there is evidence. Before submitting, every row must be
 `done` or `n/a` with a reason.
 
+## Project handbook (living page)
+
+`docs/handbook/index.html` is published as a private claude.ai artifact (slug
+`63d92a94-53a8-4cb8-aa49-07e30df80833`). Its data arrays (requirements, phases, decisions,
+stack, change log) mirror `docs/requirements.md` and `docs/design-decisions.md`. When a status,
+phase or decision changes, update both, then republish the artifact from the file.
+
 ## Working style
 
 - Use the superpowers skills throughout: brainstorming, then writing-plans, then
