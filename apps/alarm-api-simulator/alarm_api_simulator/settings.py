@@ -20,3 +20,5 @@ class Settings(BaseSettings):
     faults: str = Field("", validation_alias=_env("faults", "SIM_FAULTS"))
     slow_seconds: float = Field(15.0, validation_alias=_env("slow_seconds", "SIM_SLOW_SECONDS"))
     log_level: str = Field("INFO", validation_alias=_env("log_level", "LOG_LEVEL"))
+    # Test-only probe routes; never set in deployment.
+    debug_routes: bool = Field(False, validation_alias=_env("debug_routes", "SIM_DEBUG_ROUTES"))
