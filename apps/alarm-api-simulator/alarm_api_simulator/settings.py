@@ -1,0 +1,22 @@
+"""Simulator configuration, read from environment variables (see .env.example)."""
+
+from datetime import datetime
+
+from pydantic import AliasChoices, Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def _env(name: str, env: str) -> AliasChoices:
+    # Accept the field name in code and the documented env var name.
+    return AliasChoices(name, env)
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+
+    api_token: str = Field("demo-token", validation_alias=_env("api_token", "ALARM_API_TOKEN"))
+    sim_now: datetime | None = Field(None, validation_alias=_env("sim_now", "SIM_NOW"))
+    seed: int = Field(42, validation_alias=_env("seed", "SIM_SEED"))
+    faults: str = Field("", validation_alias=_env("faults", "SIM_FAULTS"))
+    slow_seconds: float = Field(15.0, validation_alias=_env("slow_seconds", "SIM_SLOW_SECONDS"))
+    log_level: str = Field("INFO", validation_alias=_env("log_level", "LOG_LEVEL"))

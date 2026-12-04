@@ -1,0 +1,56 @@
+[project]
+name = "alarm-investigation-copilot"
+version = "0.1.0"
+description = "Alarm investigation and procedure guidance copilot (workspace root)"
+requires-python = ">=3.12,<3.13"
+license = "MIT"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["apps/alarm-api-simulator", "connectors/obs"]
+
+[tool.uv.sources]
+alarm-api-simulator = { workspace = true }
+obs = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "alarm-api-simulator",
+    "obs",
+    "pytest>=9.2",
+    "pytest-cov>=7.1",
+    "pytest-asyncio>=1.5",
+    "httpx2>=2.17",
+    "ruff>=0.17",
+    "mypy>=2.4",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+markers = [
+    "live: needs a real LLM API key",
+    "contract: runs against a live simulator",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["docs", "tests/contract/postman"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = ["apps/alarm-api-simulator", "connectors/obs"]
+files = ["apps/alarm-api-simulator/alarm_api_simulator", "connectors/obs/obs"]
