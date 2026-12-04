@@ -71,13 +71,28 @@ def evaluate(searcher: Searcher, queries: list[dict[str, Any]], k: int = 10) -> 
 
 
 def main() -> None:
+    import time
+
     from .ingestion.embedder import FastEmbedder
     from .ingestion.index import ensure_index
+    from .retrieval.rerank import make_reranker
     from .settings import RagSettings
 
     settings = RagSettings()
     embedder = FastEmbedder(settings.embed_model, settings.model_cache, settings.query_prefix)
     ensure_index(settings, embedder)
+    queries = load_queries(Path("rag/tests/eval/queries.yaml"))
+    for label in ("none", "cross-encoder"):
+        reranker = make_reranker(settings.model_copy(update={"reranker": label}))
+        searcher = Searcher(settings.index_dir, embedder, settings, reranker)
+        searcher.search(SearchRequest(query="warm up"))  # load models before timing
+        started = time.perf_counter()
+        rep = evaluate(searcher, queries)
+        ms = (time.perf_counter() - started) * 1000 / len(queries)
+        print(
+            f"[reranker={label}] Recall@5 {rep.recall_at_5:.3f}  MRR {rep.mrr:.3f}  "
+            f"{ms:.0f} ms/query"
+        )
     report = evaluate(Searcher(settings.index_dir, embedder, settings),
                       load_queries(Path("rag/tests/eval/queries.yaml")))  # fmt: skip
     print(
