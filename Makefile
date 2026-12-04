@@ -19,4 +19,4 @@ sim:
 	uv run python -m alarm_api_simulator
 
 contract:
-	bash scripts/contract.sh
+	mkdir -p var && bash scripts/contract.sh
