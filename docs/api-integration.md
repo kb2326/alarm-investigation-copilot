@@ -77,9 +77,10 @@ Fault: `asset_metadata`.
 
 | Parameter | Accepts |
 |---|---|
-| `asset_id`, `site`, `unit`, `status` | optional exact filters (`status`: `active`, `acknowledged`, `cleared`) |
-| `severity` | optional comma list: `medium,high,critical` |
-| `alarm_type` | optional comma list: `safety,device,process` |
+| `asset_id`, `site`, `unit` | optional exact filters |
+| `status` | optional: `active`, `acknowledged` or `cleared`; anything else → `422` |
+| `severity` | optional comma list of `medium`, `high`, `critical`; an unknown value → `422` |
+| `alarm_type` | optional comma list of `safety`, `device`, `process`; an unknown value → `422` |
 | `start_time`, `end_time` | optional; half-open window `start_time <= alarm.start_time < end_time`; start ≥ end → `422` |
 | `page`, `page_size` | see Pagination |
 | `sort_by` | `start_time` (default), `severity`, `priority` |
@@ -267,7 +268,7 @@ clash with a story on that asset.
 | Variable | Default | Meaning |
 |---|---|---|
 | `ALARM_API_TOKEN` | `demo-token` | Bearer token the simulator accepts |
-| `SIM_NOW` | current time | Anchor for the rolling block, for example `2026-12-04T08:00:00Z`. Tests and the recorded demo pin it |
+| `SIM_NOW` | current time | Anchor for the rolling block, for example `2026-12-04T08:00:00Z` (a value without a zone is read as UTC). Tests and the recorded demo pin it |
 | `SIM_SEED` | `42` | Random seed for the generator |
 | `SIM_FAULTS` | empty | Comma list of `endpoint:action`, for example `correlation:500,alarms:slow`. Actions: `429`, `500`, `502`, `503`, `slow`. Off by default; used by retry tests and the degraded-scenario demo |
 | `SIM_SLOW_SECONDS` | `15` | Delay used by the `slow` action |

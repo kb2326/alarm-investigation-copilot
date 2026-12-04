@@ -124,3 +124,11 @@ def test_alarm_detail_and_404(client: TestClient, auth: dict[str, str]) -> None:
     missing = client.get("/alarms/ALM-999999", headers=auth)
     assert missing.status_code == 404
     assert missing.json()["error"]["code"] == "not_found"
+
+
+def test_invalid_severity_or_status_is_422(client: TestClient, auth: dict[str, str]) -> None:
+    for params in ({"severity": "bogus"}, {"severity": "high,urgent"}, {"status": "Active"},
+                   {"alarm_type": "electrical"}):  # fmt: skip
+        r = client.get("/alarms", params=params, headers=auth)
+        assert r.status_code == 422, params
+        assert r.json()["error"]["code"] == "validation_error"

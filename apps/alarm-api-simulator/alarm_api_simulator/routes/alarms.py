@@ -18,10 +18,21 @@ router = APIRouter(dependencies=[Depends(require_bearer)])
 SEVERITY_RANK = {"medium": 0, "high": 1, "critical": 2}
 
 
-def _csv(value: str | None) -> list[str] | None:
+SEVERITIES = ("medium", "high", "critical")
+ALARM_TYPES = ("safety", "device", "process")
+
+
+def _csv(value: str | None, name: str, allowed: tuple[str, ...]) -> list[str] | None:
+    """Parse a comma list; an unknown value is a 422, never a silent empty result."""
     if not value:
         return None
-    return [v.strip() for v in value.split(",") if v.strip()]
+    items = [v.strip() for v in value.split(",") if v.strip()]
+    bad = [v for v in items if v not in allowed]
+    if bad:
+        raise ApiError(
+            422, "validation_error", f"Invalid {name}: {', '.join(bad)}", {"allowed": list(allowed)}
+        )
+    return items
 
 
 @router.get("/alarms", dependencies=[Depends(fault("alarms"))])
@@ -31,7 +42,7 @@ def list_alarms(
     site: str | None = None,
     unit: str | None = None,
     severity: str | None = None,
-    status: str | None = None,
+    status: Literal["active", "acknowledged", "cleared"] | None = None,
     alarm_type: str | None = None,
     start_time: UtcDatetime | None = None,
     end_time: UtcDatetime | None = None,
@@ -51,8 +62,8 @@ def list_alarms(
             unit=unit,
             status=status,
             asset_ids=[asset_id] if asset_id else None,
-            severity=_csv(severity),
-            alarm_types=_csv(alarm_type),
+            severity=_csv(severity, "severity", SEVERITIES),
+            alarm_types=_csv(alarm_type, "alarm_type", ALARM_TYPES),
         )
     )
     reverse = sort_order == "desc"

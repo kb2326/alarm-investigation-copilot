@@ -85,3 +85,9 @@ def test_unknown_route_404_envelope(client_dbg: TestClient, auth: dict[str, str]
     r = client_dbg.get("/nope", headers=auth)
     assert r.status_code == 404
     assert r.json()["error"]["code"] == "not_found"
+
+
+def test_non_ascii_bearer_token_is_401_not_500(client: TestClient) -> None:
+    # Raw latin-1 bytes: the client won't encode a non-ASCII str header for us.
+    r = client.get("/alarms", headers={b"Authorization": b"Bearer \xe9"})
+    assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
