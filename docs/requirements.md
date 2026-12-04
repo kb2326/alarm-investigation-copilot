@@ -1,0 +1,184 @@
+# Requirements baseline
+
+This is the locked list of everything the submission must satisfy, written in our own words.
+Sources (local only, not committed):
+
+- **UC**: `docs/assignment/Assignment_Use_Case.md` (what to build)
+- **SG**: `docs/assignment/Submission_and_Evaluation_Guidelines.md` (how to submit, how it is scored)
+- **PM**: `docs/assignment/postman/` (the simulator contract)
+
+Every requirement has an ID. Specs, plans, tests and the PR refer to these IDs, and
+`Status` is updated as work lands. Nothing is "done" until it has evidence (a test, a doc
+or a screenshot).
+
+Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
+
+---
+
+## SIM: Alarm API simulator (UC §1, PM)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| SIM-01 | The simulator implements all 15 Postman endpoints with the same paths, methods, request bodies and response shapes | UC §1, PM | todo |
+| SIM-02 | Bearer-token authentication on every endpoint except where Postman says otherwise | UC §1, PM | todo |
+| SIM-03 | Trace headers (`X-Trace-Id`, `X-Client-Id`) and the metadata tag are accepted and echoed as Postman expects | UC §1, PM | todo |
+| SIM-04 | Pagination works as Postman defines it | UC §1, PM | todo |
+| SIM-05 | All 10 chaining flows in `postman/chaining/` pass against the simulator | UC §1, PM | todo |
+| SIM-06 | Seeded synthetic data supports the acceptance scenario (Boiler Feed Pump 101, recurring high-severity alarms over 90 days) and the six example questions | UC §4, §7 | todo |
+| SIM-07 | The Postman collections run automatically against the simulator as a contract test | UC §1 ("validate") | todo |
+
+## MCP: MCP server (UC §2.1, §4, §5; SG §5, §6, §23)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| MCP-01 | At least one working MCP server that we wrote ourselves | UC §2.1, §5 | todo |
+| MCP-02 | Tools for: asset search, alarm retrieval, asset metadata, alarm correlation, priority scoring, operator recommendations (UC §4); also alarm summary or trend (UC §2.1 minimum) | UC §2.1, §4 | todo |
+| MCP-03 | Meaningful tool names and descriptions | UC §2.1 | todo |
+| MCP-04 | Typed input and output schemas | UC §2.1, SG §6 | todo |
+| MCP-05 | Input validation **and** output validation | UC §2.1, SG §6 | todo |
+| MCP-06 | Authentication and configuration handled by the server (token from env, propagated to the API) | UC §2.1, SG §6 | todo |
+| MCP-07 | API errors mapped to understandable MCP errors | UC §2.1, SG §6 | todo |
+| MCP-08 | Timeout and retry handling | UC §2.1, SG §6 | todo |
+| MCP-09 | Correlation and trace metadata propagated | UC §2.1, SG §6 | todo |
+| MCP-10 | Pagination handled | SG §6 | todo |
+| MCP-11 | Structured logging; no secrets in logs or responses | UC §2.1, SG §6 | todo |
+| MCP-12 | Independently runnable and testable; the README explains how to start it on its own | UC §2.1, SG §5 | todo |
+
+## CLI: MCP client and orchestration (UC §2.2, §3, §5)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| CLI-01 | The copilot discovers tools from the MCP server at runtime | UC §2.2 | todo |
+| CLI-02 | Schema-aware tool invocation | UC §2.2 | todo |
+| CLI-03 | Multi-step chaining, passing one tool's output into the next | UC §2.2 | todo |
+| CLI-04 | Handles invalid tool inputs | UC §2.2 | todo |
+| CLI-05 | Handles unavailable or missing tools | UC §2.2 | todo |
+| CLI-06 | Handles partial failures (answers with what worked, says what is missing) | UC §2.2 | todo |
+| CLI-07 | The copilot reaches the Alarm API **only** through MCP | UC §2.2, SG §1, §6 | todo |
+| CLI-08 | Natural-language input and intent detection or planning | UC §3, §5 | todo |
+| CLI-09 | Context retention across a conversation | UC §5 | todo |
+| CLI-10 | Structured final responses | UC §5 | todo |
+| CLI-11 | Graceful handling of incomplete information | UC §5 | todo |
+| CLI-12 | Not a hard-coded sequence for the sample questions | UC §3, SG §28 | todo |
+| CLI-13 | Replaceable LLM provider | SG §22 | todo |
+
+## RAG: Document RAG (UC §2.3, §4, §5; SG §7, §8, §24)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| RAG-01 | Small synthetic corpus: operating procedures, maintenance manuals, troubleshooting guides, safety instructions | UC §2.3, §4, SG §8 | todo |
+| RAG-02 | Ingestion and text extraction, run by a command or script | UC §2.3, SG §8 | todo |
+| RAG-03 | Chunking with metadata capture | UC §2.3 | todo |
+| RAG-04 | Embeddings (or an equivalent method) and a vector or hybrid index | UC §2.3 | todo |
+| RAG-05 | Retrieval filtering | UC §2.3 | todo |
+| RAG-06 | Ranking or reranking | SG §7 | todo |
+| RAG-07 | Source citations, correct and visible in the GUI | UC §2.3, SG §13 | todo |
+| RAG-08 | Grounded answer generation | UC §2.3 | todo |
+| RAG-09 | No-result and low-confidence handling | UC §2.3 | todo |
+| RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | todo |
+| RAG-11 | Reproducible index; a documented refresh process | SG §7, §24 | todo |
+| RAG-12 | The repo includes example retrieved chunks, document metadata and citation examples | SG §8 | todo |
+
+## FLOW: Combined workflow and acceptance (UC §2.4, §4, §7)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| FLOW-01 | One workflow combines: NL request, MCP discovery and execution, Alarm API data, RAG, multi-step orchestration, grounded answer, GUI, tool and source traceability | UC §2.4 | todo |
+| FLOW-02 | Expected workflow: discover, resolve the asset, get alarms, metadata and related assets, correlation or priority, RAG, compare API advice with documents, cited answer with trace | UC §4 | todo |
+| FLOW-03 | **Acceptance scenario**: Boiler Feed Pump 101, 90 days. Shows asset resolution, an MCP chain, RAG, combined reasoning, citations, GUI output, the trace, and an automated e2e test | UC §7 | todo |
+| FLOW-04 | Handles the six example questions without hard-coding | UC §4 | todo |
+| FLOW-05 | Conflicting evidence (API advice vs manual) is detected and shown | UC §4, SG §13 | todo |
+
+## GUI: Interface (UC §4, §5)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| GUI-01 | Chat interface | UC §4, §5 | todo |
+| GUI-02 | Alarm summary panel | UC §4 | todo |
+| GUI-03 | Likely causes and recommendations (structured results) | UC §4, §5 | todo |
+| GUI-04 | Document citations | UC §2.3, §4 | todo |
+| GUI-05 | Expandable MCP tool-call trace, including the tool-discovery view | UC §4, SG §18 | todo |
+| GUI-06 | Raw request and response inspection | UC §4 | todo |
+| GUI-07 | Error and retry visibility | UC §4 | todo |
+| GUI-08 | Loading, error and empty states | UC §5 | todo |
+| GUI-09 | Configuration through environment variables | UC §5 | todo |
+| GUI-10 | Responsive layout | UC §5 | todo |
+
+## TEST: Tests (UC §5; SG §13, §26)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| TEST-01 | Unit: payload construction, input validation, response parsing, tool selection, citation formatting, retrieval filtering | SG §13 | todo |
+| TEST-02 | MCP server: registration, discovery, schema validation, auth headers, pagination, timeouts, retries, error mapping, trace propagation | SG §13 | todo |
+| TEST-03 | MCP client: connectivity, discovery, invocation, invalid arguments, missing tools, partial failure | SG §13 | todo |
+| TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | todo |
+| TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | todo |
+| TEST-06 | API client tests | UC §5 | todo |
+| TEST-07 | Error-path tests | UC §5 | todo |
+| TEST-08 | At least one automated e2e test: request, MCP, Alarm API, RAG, cited answer | UC §5, §7, SG §13 | todo |
+| TEST-09 | A coverage report | UC §8 | todo |
+| TEST-10 | Written test-first (TDD) | UC §1 | todo |
+
+## ARCH: Architecture (UC §6; SG §9, §22)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| ARCH-01 | Clear separation: UI, orchestration, MCP client or registry, MCP server, connectors, RAG ingestion, retrieval service, domain models, auth and config, observability, persistence | UC §6 | todo |
+| ARCH-02 | Diagram showing: GUI, orchestration, MCP client, MCP server, Alarm API, optional secondary source, ingestion pipeline, index, document store, observability, auth boundaries; both the MCP and RAG paths | UC §6, SG §9 | todo |
+| ARCH-03 | The architecture doc explains the full request flow from prompt to grounded answer | SG §9 | todo |
+| ARCH-04 | Reusable connectors and typed contracts | SG §22 | todo |
+
+## DOC: Documentation (UC §8; SG §3, §4, §5, §7)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| DOC-01 | README: use case, capabilities, stack, MCP server, tool list, RAG corpus and ingestion, quick start, configuration, build and run, test commands, sample interactions, architecture summary, assumptions, known limitations | SG §4 | todo |
+| DOC-02 | `docs/architecture.md` and `docs/architecture-diagram.png` | SG §3 | todo |
+| DOC-03 | `docs/mcp-tool-catalog.md`: per tool, name, purpose, input and output schema, auth, underlying operation, errors, timeout, example invocation and response | SG §5 | todo |
+| DOC-04 | `docs/rag-design.md`: document types, ingestion, extraction, chunking, metadata, embeddings, index, hybrid, ranking, filters, citations, low confidence, injection, refresh | SG §7 | todo |
+| DOC-05 | `docs/api-integration.md` | UC §8, SG §3 | todo |
+| DOC-06 | `docs/design-decisions.md` | SG §3 | todo |
+| DOC-07 | `docs/known-limitations.md` and future improvements | UC §8, SG §3 | todo |
+| DOC-08 | Retrieval index creation instructions | UC §8, SG §8 | todo |
+
+## PKG: Packaging and CI (SG §14, §15)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| PKG-01 | `docker compose up --build` starts the API, MCP server, backend, GUI and retrieval service | SG §14 | todo |
+| PKG-02 | Health checks and service dependency ordering | SG §14 | todo |
+| PKG-03 | Dockerfile, Makefile, `.env.example`, LICENSE | SG §3, §10 | todo |
+| PKG-04 | Setup works from a clean environment using the documented steps | SG §19, §28 | todo |
+| PKG-05 | GitHub Actions: formatting, linting, static analysis, unit, MCP, RAG and integration tests, build validation, dependency or security checks | SG §15 | todo |
+| PKG-06 | The CI status is visible | SG §19 | todo |
+
+## OBS: Observability (SG §16)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| OBS-01 | Logged fields: request ID, conversation ID, trace ID, MCP server, MCP tool, tool duration, tool outcome, API status, retry count, retrieval query, retrieved document IDs, retrieval score, LLM latency | SG §16 | todo |
+| OBS-02 | Logs never contain secrets or whole sensitive documents | SG §16 | todo |
+
+## SEC: Security (SG §10, §17)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| SEC-01 | No committed API keys, tokens, passwords, cloud credentials or certificates | SG §10 | todo |
+| SEC-02 | MCP tool authorization and protection against tool misuse | SG §17 | todo |
+| SEC-03 | Input validation and output encoding | SG §17 | todo |
+| SEC-04 | Prompt injection and retrieved-document trust boundaries | SG §17 | todo |
+| SEC-05 | SQL injection prevention (no unsafe SQL) | SG §17, §28 | todo |
+| SEC-06 | Any write operation requires explicit user confirmation | SG §17, §28 | todo |
+| SEC-07 | Dependency risk addressed | SG §17 | todo |
+
+## SUB: Submission and demo (UC §8; SG §2, §11, §12, §18–20)
+
+| ID | Requirement | Source | Status |
+|---|---|---|---|
+| SUB-01 | GitHub repository accessible to evaluators | SG §2 | todo |
+| SUB-02 | Meaningful commits (`feat:`, `test:`, `docs:`) | SG §11 | todo |
+| SUB-03 | At least one PR: summary, scope, architecture changes, MCP tools, RAG workflow, screenshots, test evidence, design decisions, known limitations, review checklist | SG §11, §12 | todo |
+| SUB-04 | Screenshots or recording: tool-discovery view, MCP trace, RAG citations, one success, one failure or degraded scenario | SG §18 | todo |
+| SUB-05 | Demo video of up to 10 minutes, uploaded and linked in the README | UC §8, SG §18 | todo |
+| SUB-06 | The submission email follows the template (SG §20), including estimated hours | SG §20 | todo |
+| SUB-07 | The sharing checklist (SG §19) is ticked before sending | SG §19 | todo |

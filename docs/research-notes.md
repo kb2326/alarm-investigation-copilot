@@ -1,0 +1,86 @@
+# Research notes
+
+These are facts gathered from current docs before designing, with their sources. The
+decisions built on them go in `docs/design-decisions.md`.
+
+## Package versions (PyPI, checked 2026-12-04)
+
+| Package | Latest | Python |
+|---|---|---|
+| `mcp` (official MCP SDK) | 2.3.0 (2026-10-02) | ≥3.10 per PyPI; the docs say v2 needs 3.11+ |
+| `anthropic` | 2.17.0 | ≥3.10 |
+| `fastapi` | 0.165.1 | ≥3.11 |
+| `lancedb` | 0.42.1 | ≥3.11 |
+| `fastembed` | 0.9.1 | ≥3.10 |
+| `chromadb` | 1.5.9 | ≥3.9 |
+
+## MCP Python SDK v2 (https://py.sdk.modelcontextprotocol.io/)
+
+- The server class is `MCPServer` (`from mcp.server import MCPServer`). It was formerly `FastMCP`.
+- Tools are defined with `@mcp.tool()`. The parameters' type hints become the input schema,
+  and the return annotation becomes the **output schema**. Return values are validated against it,
+  and a mismatch gives `is_error=True`.
+- Errors: `ToolError` produces a tool result with `is_error=True` that the model can read.
+  `MCPError` is a protocol error, which the client raises. Bad arguments are rejected
+  against the schema before the function runs.
+- Transport: `mcp.run(transport="streamable-http", ...)`, served at `/mcp`. Spec 2026-07-28 is
+  **stateless** (no session ID). The server can be mounted in Starlette or FastAPI, but the host
+  lifespan must enter `mcp.session_manager.run()`. By default it is reachable only from
+  localhost, so in Docker set `transport_security` `allowed_hosts`. stdio is still supported.
+- Client: `async with Client("http://host:9000/mcp") as c`, then `await c.list_tools()`, which
+  gives `tool.input_schema` and `tool.output_schema` (snake_case in v2). `await c.call_tool(name, args)`
+  returns `structured_content`, `content`, `is_error` and `meta`.
+- Testing: `Client(mcp_server_object)` connects in memory, with no network.
+- Headers: give an `httpx2.AsyncClient(headers=...)` to `streamable_http_client`. Custom
+  metadata goes in `_meta`. W3C trace context is propagated in `_meta` by default (OpenTelemetry).
+- Not yet confirmed: how a tool handler reads incoming HTTP headers. Read the Context and
+  header-parameters pages before building MCP-09.
+
+## Claude tool use with MCP
+
+- The standard loop (MCP official client tutorial): list the tools, send them to Claude with the
+  question, run the `tool_use` blocks, send back the `tool_result`s, and repeat until a text answer
+  or a turn limit.
+  https://modelcontextprotocol.io/docs/develop/build-client ·
+  https://platform.claude.com/docs/en/build-with-claude/tool-use
+
+## RAG practice (2026 practitioner sources)
+
+- Hybrid search (BM25 + vectors) is the expected baseline. Exact tokens such as tags and error
+  codes are missed by vectors alone.
+- Fuse results with Reciprocal Rank Fusion (by rank, not raw score). Optionally rerank with a
+  cross-encoder.
+- Chunk on document structure (headings or sections), and split further only when a chunk is too big.
+- Sources: https://dev.to/ai_builder/rag-in-production-in-2026-beyond-naive-chunk-and-embed-3803 ,
+  https://towardsdatascience.com/hybrid-search-and-re-ranking-in-production-rag
+
+## Vector stores
+
+- LanceDB: embedded (in-process), with native full-text search (Tantivy), vector search and SQL
+  filters. It is the most direct embedded hybrid option.
+- Chroma: the simplest embedded option, but it has no native BM25 (needs `rank-bm25` alongside).
+- Qdrant: a separate server, strong on filtered search, but heavier for a local demo.
+
+## Agent architecture (Anthropic, Microsoft)
+
+- Anthropic, "Building effective agents": start from an "augmented LLM" (an LLM with
+  retrieval, tools and memory). **Workflows** are predefined code paths; **agents** let the model
+  choose its own steps. Start with the simplest option that works. Agents cost more and errors
+  can compound, so they need limits. https://www.anthropic.com/engineering/building-effective-agents
+- Microsoft Azure architecture guide, "Agentic RAG": a standard RAG pipeline is a fixed sequence
+  (query → search → model). Agentic RAG treats retrieval **as a tool the agent calls on demand**.
+  The key decision is one general retrieval tool or several specialised ones.
+  https://learn.microsoft.com/azure/architecture/ai-ml/guide/rag/rag-agentic
+- Anthropic, "Writing effective tools for agents": design tools for agents, not as thin API
+  wrappers. Write descriptions as if briefing a new teammate, and make error messages say the
+  expected format. Iterate with evaluations. https://www.anthropic.com/engineering/writing-tools-for-agents
+
+## Testing LLM agents (practitioner sources)
+
+- Scripted fake model: the fake returns a tool call, then a final answer. This makes the
+  orchestration tests deterministic and free.
+- Record and replay: record real model runs once, then replay them in CI. Normalise timestamps and IDs.
+- Split the checks: deterministic logic (routing, parsing, errors) goes in pytest. "Does the model pick
+  the right tool?" goes in a separate eval suite that runs live against the real model.
+  https://docs.langchain.com/oss/python/langchain/test/unit-testing ,
+  https://engineering.block.xyz/blog/testing-pyramid-for-ai-agents
