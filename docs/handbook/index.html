@@ -412,7 +412,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 <script>
 {
 const UPDATED = "2026-12-04";
-const PHASE = "Design spec review";
+const PHASE = "Simulator built; MCP server next";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const AREAS = {
@@ -432,13 +432,13 @@ const AREAS = {
 };
 
 const R = [
-["SIM-01","All 15 Postman endpoints: same paths, methods and bodies; every response field the tests read exists","UC §1","todo"],
-["SIM-02","Bearer-token authentication","UC §1","todo"],
-["SIM-03","Trace headers trace_id, x-client-id, x-metadata-tag accepted, logged and echoed","UC §1","todo"],
-["SIM-04","Pagination as Postman defines it","UC §1","todo"],
-["SIM-05","All 10 chaining flows pass","PM","todo"],
-["SIM-06","Seed data for the Pump 101 90-day scenario and the six example questions","UC §4, §7","todo"],
-["SIM-07","Postman collections run automatically as a contract test","UC §1","todo"],
+["SIM-01","All 15 Postman endpoints: same paths, methods and bodies; every response field the tests read exists","UC §1","done"],
+["SIM-02","Bearer-token authentication","UC §1","done"],
+["SIM-03","Trace headers trace_id, x-client-id, x-metadata-tag accepted, logged and echoed","UC §1","done"],
+["SIM-04","Pagination as Postman defines it","UC §1","done"],
+["SIM-05","All 10 chaining flows pass","PM","done"],
+["SIM-06","Seed data for the Pump 101 90-day scenario and the six example questions","UC §4, §7","done"],
+["SIM-07","Postman collections run automatically as a contract test","UC §1","done"],
 ["MCP-01","At least one working MCP server written by us","UC §2.1","todo"],
 ["MCP-02","Tools: asset search, alarms, metadata, correlation, priority, recommendations, summary or trend","UC §2.1, §4","todo"],
 ["MCP-03","Meaningful tool names and descriptions","UC §2.1","todo"],
@@ -496,7 +496,7 @@ const R = [
 ["TEST-03","MCP client tests","SG §13","todo"],
 ["TEST-04","RAG tests","SG §13","todo"],
 ["TEST-05","Orchestration tests incl. partial failure and conflicting evidence","SG §13","todo"],
-["TEST-06","API client tests","UC §5","todo"],
+["TEST-06","API client tests","UC §5","doing"],
 ["TEST-07","Error-path tests","UC §5","todo"],
 ["TEST-08","End-to-end test: request, MCP, API, RAG, cited answer","UC §7","todo"],
 ["TEST-09","Coverage report","UC §8","todo"],
@@ -509,7 +509,7 @@ const R = [
 ["DOC-02","docs/architecture.md and diagram","SG §3","todo"],
 ["DOC-03","docs/mcp-tool-catalog.md with ten fields per tool","SG §5","todo"],
 ["DOC-04","docs/rag-design.md with fourteen topics","SG §7","todo"],
-["DOC-05","docs/api-integration.md","SG §3","todo"],
+["DOC-05","docs/api-integration.md","SG §3","doing"],
 ["DOC-06","docs/design-decisions.md","SG §3","doing"],
 ["DOC-07","Known limitations and future improvements","UC §8","todo"],
 ["DOC-08","Index creation instructions","SG §8","todo"],
@@ -548,9 +548,9 @@ const DD = [
 
 const PHASES = [
 ["Understand and lock scope","done","Requirements baseline, research, decisions DD-01 to DD-04"],
-["Design spec","doing","Full design in docs/superpowers/specs, reviewed, approved"],
-["Implementation plan","todo","Task-by-task plan with requirement IDs"],
-["Alarm API simulator","todo","15 endpoints, seed data, Postman contract test"],
+["Design spec","done","Full design in docs/superpowers/specs, reviewed, approved"],
+["Implementation plans","doing","One plan per part; Plan 1 (simulator) executed"],
+["Alarm API simulator","done","15 endpoints, seed data, Postman contract test"],
 ["MCP server","todo","Typed tools, validation, retries, trace, tests"],
 ["Manual search (RAG)","todo","Corpus, ingestion, hybrid index, citations, injection guard"],
 ["Guided agent and checker","todo","MCP client, tool loop, evidence standard, checker, fake-LLM tests"],
@@ -560,7 +560,7 @@ const PHASES = [
 ];
 
 const STACK = [
-["Simulator","Python FastAPI, seeded synthetic data","planned"],
+["Simulator","Python FastAPI, seeded synthetic data, 112 tests, newman contract","built"],
 ["MCP server","Official mcp SDK v2.3 (MCPServer, streamable HTTP)","researched"],
 ["Agent LLM","Claude via the anthropic SDK, behind a provider interface","planned"],
 ["Manual search","Hybrid keyword + meaning search, rank fusion; store to confirm (LanceDB leading)","researched"],
@@ -568,7 +568,7 @@ const STACK = [
 ["Frontend","React + TypeScript (Vite)","decided"],
 ["Tests","pytest + coverage, scripted fake LLM, frontend tests","planned"],
 ["Packaging","Docker Compose with health checks","planned"],
-["CI","GitHub Actions: ruff, mypy, pytest, build","planned"]
+["CI","GitHub Actions: lint, test, Postman contract (more jobs later)","in progress"]
 ];
 
 const EDGES = [
@@ -597,6 +597,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-04","Plan 1 done: simulator with 15 endpoints, seeded stories, 112 tests; all 3 Postman collections pass (62 requests, 0 failures); docs/api-integration.md (SIM-01..07)"],
 ["2026-12-04","Design spec drafted and builder-checked; screen mockup made; Postman copy committed; public GitHub repo created"],
 ["2026-12-04","Architecture diagram redrawn: agent, tool registry, MCP and RAG paths all connected; agent loop figure added"],
 ["2026-12-04","Postman reviewed: trace header names corrected; response shapes are ours to design (SIM-01, SIM-03)"],

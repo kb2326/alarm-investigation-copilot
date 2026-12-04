@@ -19,13 +19,13 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SIM-01 | The simulator implements all 15 Postman endpoints with the same paths, methods, query parameters and request bodies. Every response field the collections read exists (`results[].asset_id`, `data[].alarm_id`, `flood_windows[].start/end`, `calculation_id`). The collections include no saved responses, so the remaining response shapes are designed by us and documented in `docs/api-integration.md` | UC §1, PM | todo |
-| SIM-02 | Bearer-token authentication on every endpoint except where Postman says otherwise | UC §1, PM | todo |
-| SIM-03 | The trace headers Postman sends (`trace_id`, `x-client-id`, `x-metadata-tag`) are accepted on every endpoint, logged, and echoed back | UC §1, PM | todo |
-| SIM-04 | Pagination works as Postman defines it | UC §1, PM | todo |
-| SIM-05 | All 10 chaining flows in `postman/chaining/` pass against the simulator | UC §1, PM | todo |
-| SIM-06 | Seeded synthetic data supports the acceptance scenario (Boiler Feed Pump 101, recurring high-severity alarms over 90 days) and the six example questions | UC §4, §7 | todo |
-| SIM-07 | The Postman collections run automatically against the simulator as a contract test | UC §1 ("validate") | todo |
+| SIM-01 | The simulator implements all 15 Postman endpoints with the same paths, methods, query parameters and request bodies. Every response field the collections read exists (`results[].asset_id`, `data[].alarm_id`, `flood_windows[].start/end`, `calculation_id`). The collections include no saved responses, so the remaining response shapes are designed by us and documented in `docs/api-integration.md` | UC §1, PM | done: newman 62/62 requests (`make contract`), `docs/api-integration.md` |
+| SIM-02 | Bearer-token authentication on every endpoint except where Postman says otherwise | UC §1, PM | done: `test_cross_cutting.py`, `test_alarms_require_auth` |
+| SIM-03 | The trace headers Postman sends (`trace_id`, `x-client-id`, `x-metadata-tag`) are accepted on every endpoint, logged, and echoed back | UC §1, PM | done: `test_cross_cutting.py` (echo + generated trace_id) |
+| SIM-04 | Pagination works as Postman defines it | UC §1, PM | done: `test_alarms.py` (pagination, page past end, page_size 422) |
+| SIM-05 | All 10 chaining flows in `postman/chaining/` pass against the simulator | UC §1, PM | done: Chaining collection passes in `make contract` and CI `contract` job |
+| SIM-06 | Seeded synthetic data supports the acceptance scenario (Boiler Feed Pump 101, recurring high-severity alarms over 90 days) and the six example questions | UC §4, §7 | done: `test_generator.py` stories, `test_analysis_endpoints.py` |
+| SIM-07 | The Postman collections run automatically against the simulator as a contract test | UC §1 ("validate") | done: `scripts/contract.sh`, CI `contract` job |
 
 ## MCP: MCP server (UC §2.1, §4, §5; SG §5, §6, §23)
 
@@ -113,7 +113,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | TEST-03 | MCP client: connectivity, discovery, invocation, invalid arguments, missing tools, partial failure | SG §13 | todo |
 | TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | todo |
 | TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | todo |
-| TEST-06 | API client tests | UC §5 | todo |
+| TEST-06 | API client tests | UC §5 | doing |
 | TEST-07 | Error-path tests | UC §5 | todo |
 | TEST-08 | At least one automated e2e test: request, MCP, Alarm API, RAG, cited answer | UC §5, §7, SG §13 | todo |
 | TEST-09 | A coverage report | UC §8 | todo |
@@ -136,7 +136,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | DOC-02 | `docs/architecture.md` and `docs/architecture-diagram.png` | SG §3 | todo |
 | DOC-03 | `docs/mcp-tool-catalog.md`: per tool, name, purpose, input and output schema, auth, underlying operation, errors, timeout, example invocation and response | SG §5 | todo |
 | DOC-04 | `docs/rag-design.md`: document types, ingestion, extraction, chunking, metadata, embeddings, index, hybrid, ranking, filters, citations, low confidence, injection, refresh | SG §7 | todo |
-| DOC-05 | `docs/api-integration.md` | UC §8, SG §3 | todo |
+| DOC-05 | `docs/api-integration.md` | UC §8, SG §3 | doing |
 | DOC-06 | `docs/design-decisions.md` | SG §3 | todo |
 | DOC-07 | `docs/known-limitations.md` and future improvements | UC §8, SG §3 | todo |
 | DOC-08 | Retrieval index creation instructions | UC §8, SG §8 | todo |
