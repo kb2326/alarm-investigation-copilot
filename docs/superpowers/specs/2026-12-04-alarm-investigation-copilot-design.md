@@ -278,6 +278,22 @@ so the SDK publishes and validates an output schema (MCP-04/05).
 - **Logging (MCP-11):** JSON logs per call with tool, trace_id, status, duration, attempts and
   upstream status. There is a redaction filter for `authorization`, `token` and `*_key`.
 
+### 5.4 Refinements made while building (Plan 2)
+
+- **Annotations:** every tool also has `title`, `destructive_hint=False` and
+  `idempotent_hint=True`.
+- **`_meta.upstream`:** a **list** of records, because `list_alarms` makes one request per page.
+  Records are kept on error results too.
+- **Errors:** upstream failures return `is_error` results with the §5.3 texts, without the SDK
+  prefix. Argument errors found before any call keep the SDK's `ToolError` path.
+- **Retry waits:** with 3 attempts the waits are 0.5 s and 1 s. The 2 s step applies only if
+  `ALARM_API_MAX_ATTEMPTS` is raised.
+- **Retried failures:** connection errors are retried like timeouts.
+- **`correlate_alarms`:** defaults to `min_support=2` (the API's default is 1).
+- **Caller auth:** `MCP_SERVER_TOKEN` is checked by ASGI middleware, not the SDK's OAuth
+  `AuthSettings`.
+- **Full reference:** `docs/mcp-tool-catalog.md`. Rationale: DD-07.
+
 ---
 
 ## 6. RAG (RAG-01..12)

@@ -80,3 +80,35 @@ Each entry gives the decision, the options considered, and the reason. The resea
   the coverage target (85% → 75%). The critical path is never cut.
 - **Why:** this protects the evidence the evaluation checks (FLOW-03 e2e, citations, trace,
   degraded scenario, Compose, CI, docs, demo, PR).
+
+## DD-07: MCP server design (2026-12-04)
+
+- **Options:**
+  1. the official `mcp` SDK v2.3.0 `MCPServer`
+  2. the third-party FastMCP 3.x (suggested by the build-mcp-server skill for Python)
+  3. a hand-written JSON-RPC server
+- **Decision:** option 1, served as stateless streamable HTTP with JSON responses at `/mcp`. Choices
+  within it:
+  - **Caller auth:** one service token (`MCP_SERVER_TOKEN`) checked by a small ASGI middleware.
+    The SDK's `AuthSettings` path needs a full OAuth issuer, which is far more than a single
+    backend-to-server boundary needs.
+  - **Tools:** 12 read-only tools, one per action (fewer than 15, so no search-and-execute
+    layer). Each carries `title`, `read_only_hint`, `destructive_hint=false`, `idempotent_hint`
+    and `open_world_hint=false` (they reach only our own API).
+  - **Results:** typed, as `Annotated[CallToolResult, OutModel]`, so the SDK publishes and
+    validates the output schema while the tool sets `_meta`.
+  - **`_meta.upstream`:** a list, one record per upstream request, because paging makes several
+    calls. Records are kept on errors too, so the inspector shows retries.
+  - **Errors:** upstream failures come back as `is_error` results with a next-step message.
+    Only pre-call argument checks raise `ToolError`.
+  - **Dependencies:** the tools are closures over one `AlarmApiClient`, which `build_server`
+    takes as an optional HTTP client so tests can use the real simulator in process.
+  - **Retries:** 3 attempts on timeouts, connection errors, 429 and 5xx, waiting 0.5 s then 1 s
+    with jitter and honouring `Retry-After` (capped at 10 s). No retries on 4xx.
+- **Why:**
+  - The official SDK is the reference implementation and what the brief's MCP evaluation expects.
+  - Every SDK behaviour relied on was checked in a spike first (`docs/research-notes.md`).
+- **Sources:**
+  - SDK 2.3.0 source and docs: https://py.sdk.modelcontextprotocol.io/
+  - the `mcp-server-dev:build-mcp-server` skill's tool-design guidance
+

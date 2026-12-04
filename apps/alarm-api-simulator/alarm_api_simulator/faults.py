@@ -44,6 +44,10 @@ def fault(name: str) -> Callable[[Request], Awaitable[None]]:
             await asyncio.sleep(request.app.state.settings.slow_seconds)
             return
         status = int(action)
-        raise ApiError(status, CODE_FOR_STATUS[status], f"Injected fault for {name!r}")
+        # Like real rate limiters, a 429 says when to come back.
+        headers = {"Retry-After": "1"} if status == 429 else None
+        raise ApiError(
+            status, CODE_FOR_STATUS[status], f"Injected fault for {name!r}", None, headers
+        )
 
     return apply

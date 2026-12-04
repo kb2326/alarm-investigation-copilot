@@ -91,3 +91,10 @@ def test_non_ascii_bearer_token_is_401_not_500(client: TestClient) -> None:
     # Raw latin-1 bytes: the client won't encode a non-ASCII str header for us.
     r = client.get("/alarms", headers={b"Authorization": b"Bearer \xe9"})
     assert r.status_code == 401 and r.json()["error"]["code"] == "unauthorized"
+
+
+def test_injected_429_sends_retry_after() -> None:
+    for c in _client(faults="probe:429"):
+        r = c.get("/_probe", headers={"Authorization": "Bearer demo-token"})
+        assert r.status_code == 429 and r.headers["retry-after"] == "1"
+        assert r.json()["error"]["code"] == "rate_limited"

@@ -57,7 +57,7 @@ the same agent loop, which produces one cited answer.
 
 ## MCP tools
 
-All tools are read-only.
+All 12 tools are read-only, typed, and validated on the way in and out.
 
 | Tool | Purpose |
 |---|---|
@@ -71,7 +71,7 @@ All tools are read-only.
 | `get_operator_recommendations` | The API's recommended operator actions |
 | `list_kpi_definitions` | KPI meanings |
 
-Full schemas: `docs/mcp-tool-catalog.md` *(planned)*.
+Full schemas: [`docs/mcp-tool-catalog.md`](docs/mcp-tool-catalog.md). Run the server on its own: see [`mcp-servers/alarm-management/README.md`](mcp-servers/alarm-management/README.md).
 
 ## RAG corpus
 

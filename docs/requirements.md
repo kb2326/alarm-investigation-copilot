@@ -31,18 +31,18 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| MCP-01 | At least one working MCP server that we wrote ourselves | UC §2.1, §5 | todo |
-| MCP-02 | Tools for: asset search, alarm retrieval, asset metadata, alarm correlation, priority scoring, operator recommendations (UC §4); also alarm summary or trend (UC §2.1 minimum) | UC §2.1, §4 | todo |
-| MCP-03 | Meaningful tool names and descriptions | UC §2.1 | todo |
-| MCP-04 | Typed input and output schemas | UC §2.1, SG §6 | todo |
-| MCP-05 | Input validation **and** output validation | UC §2.1, SG §6 | todo |
-| MCP-06 | Authentication and configuration handled by the server (token from env, propagated to the API) | UC §2.1, SG §6 | todo |
-| MCP-07 | API errors mapped to understandable MCP errors | UC §2.1, SG §6 | todo |
-| MCP-08 | Timeout and retry handling | UC §2.1, SG §6 | todo |
-| MCP-09 | Correlation and trace metadata propagated | UC §2.1, SG §6 | todo |
-| MCP-10 | Pagination handled | SG §6 | todo |
-| MCP-11 | Structured logging; no secrets in logs or responses | UC §2.1, SG §6 | todo |
-| MCP-12 | Independently runnable and testable; the README explains how to start it on its own | UC §2.1, SG §5 | todo |
+| MCP-01 | At least one working MCP server that we wrote ourselves | UC §2.1, §5 | done: `mcp-servers/alarm-management` (official SDK), `tests/integration/mcp/` |
+| MCP-02 | Tools for: asset search, alarm retrieval, asset metadata, alarm correlation, priority scoring, operator recommendations (UC §4); also alarm summary or trend (UC §2.1 minimum) | UC §2.1, §4 | done: 12 tools, `test_exactly_twelve_tools_all_read_only`, `docs/mcp-tool-catalog.md` |
+| MCP-03 | Meaningful tool names and descriptions | UC §2.1 | done: titles and descriptions, `test_descriptions_have_no_imperatives`, catalogue |
+| MCP-04 | Typed input and output schemas | UC §2.1, SG §6 | done: typed inputs and `output_schema` on every tool, `test_catalog.py` |
+| MCP-05 | Input validation **and** output validation | UC §2.1, SG §6 | done: schema rejection, `check_window`, output validation (`test_bad_shape_is_tool_error`, `test_page_without_pagination_keys_is_bad_response`) |
+| MCP-06 | Authentication and configuration handled by the server (token from env, propagated to the API) | UC §2.1, SG §6 | done: `Settings`, `BearerAuth`, `test_app.py`, `test_bearer_and_trace_headers_sent` |
+| MCP-07 | API errors mapped to understandable MCP errors | UC §2.1, SG §6 | done: `error_message`, `test_pipeline.py` error-text tests |
+| MCP-08 | Timeout and retry handling | UC §2.1, SG §6 | done: `test_upstream.py` retries/backoff/Retry-After, `test_http_retry_against_simulator_fault`, 60 s tool deadline (`test_tool_deadline_bounds_total_time`) |
+| MCP-09 | Correlation and trace metadata propagated | UC §2.1, SG §6 | done: `TraceContext`, `test_http_call_propagates_trace_to_simulator` |
+| MCP-10 | Pagination handled | SG §6 | done: `list_alarms` paging, `test_list_alarms_follows_pages`, truncation boundary test |
+| MCP-11 | Structured logging; no secrets in logs or responses | UC §2.1, SG §6 | done: `tool_call` log event, `test_one_log_event_per_call`, `test_no_secret_in_logs_or_results`, `test_every_stdout_line_is_json_when_run_as_a_process` |
+| MCP-12 | Independently runnable and testable; the README explains how to start it on its own | UC §2.1, SG §5 | done: `python -m alarm_mcp`, `mcp-servers/alarm-management/README.md` |
 
 ## CLI: MCP client and orchestration (UC §2.2, §3, §5)
 
@@ -109,7 +109,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | TEST-01 | Unit: payload construction, input validation, response parsing, tool selection, citation formatting, retrieval filtering | SG §13 | todo |
-| TEST-02 | MCP server: registration, discovery, schema validation, auth headers, pagination, timeouts, retries, error mapping, trace propagation | SG §13 | todo |
+| TEST-02 | MCP server: registration, discovery, schema validation, auth headers, pagination, timeouts, retries, error mapping, trace propagation | SG §13 | done: `tests/unit/mcp`, `tests/integration/mcp` (77 tests) |
 | TEST-03 | MCP client: connectivity, discovery, invocation, invalid arguments, missing tools, partial failure | SG §13 | todo |
 | TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | todo |
 | TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | todo |
@@ -164,7 +164,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | SEC-01 | No committed API keys, tokens, passwords, cloud credentials or certificates | SG §10 | todo |
-| SEC-02 | MCP tool authorization and protection against tool misuse | SG §17 | todo |
+| SEC-02 | MCP tool authorization and protection against tool misuse | SG §17 | doing: server side done (service token, read-only tools, typed and capped inputs, 10-page cap, 60 s deadline); client side in Plan 4 |
 | SEC-03 | Input validation and output encoding | SG §17 | todo |
 | SEC-04 | Prompt injection and retrieved-document trust boundaries | SG §17 | todo |
 | SEC-05 | SQL injection prevention (no unsafe SQL) | SG §17, §28 | todo |
