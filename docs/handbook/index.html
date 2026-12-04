@@ -412,7 +412,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 <script>
 {
 const UPDATED = "2026-12-04";
-const PHASE = "Design spec";
+const PHASE = "Design spec review";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const AREAS = {
@@ -541,7 +541,9 @@ const DD = [
 ["DD-01","Option 1: Alarm Investigation and Procedure Guidance","The acceptance scenario is Option 1; industry products and ISA-18.2 match it","2026-12-03"],
 ["DD-02","Guided tool-calling agent with a checker","No fixed sequence (brief), and research shows guided beats free-form for root cause","2026-12-04"],
 ["DD-03","No offline fallback brain; scripted fake LLM in tests","Not asked for; time goes into the guided agent","2026-12-04"],
-["DD-04","React + TypeScript GUI with FastAPI backend","Standard for copilots, live trace, matches the required folder split","2026-12-04"]
+["DD-04","React + TypeScript GUI with FastAPI backend","Standard for copilots, live trace, matches the required folder split","2026-12-04"],
+["DD-05","Commit a copy of the Postman collections for the CI contract test","CI can replay ABB's own checks with newman; reviewers already have the files","2026-12-04"],
+["DD-06","Cut order if time runs short (spec §17)","Protects the evidence the evaluation checks; stdio transport goes first","2026-12-04"]
 ];
 
 const PHASES = [
@@ -595,6 +597,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-04","Design spec drafted and builder-checked; screen mockup made; Postman copy committed; public GitHub repo created"],
 ["2026-12-04","Architecture diagram redrawn: agent, tool registry, MCP and RAG paths all connected; agent loop figure added"],
 ["2026-12-04","Postman reviewed: trace header names corrected; response shapes are ours to design (SIM-01, SIM-03)"],
 ["2026-12-04","Handbook created; DD-01 to DD-04 recorded; requirements baseline locked"]
