@@ -33,8 +33,7 @@ decisions built on them go in `docs/design-decisions.md`.
 - Testing: `Client(mcp_server_object)` connects in memory, with no network.
 - Headers: give an `httpx2.AsyncClient(headers=...)` to `streamable_http_client`. Custom
   metadata goes in `_meta`. W3C trace context is propagated in `_meta` by default (OpenTelemetry).
-- Not yet confirmed: how a tool handler reads incoming HTTP headers. Read the Context and
-  header-parameters pages before building MCP-09.
+- How a handler reads incoming HTTP headers: confirmed by the spike below (`ctx.headers`).
 
 ## Claude tool use with MCP
 
@@ -159,3 +158,36 @@ citations before the answer is shown. Turn and time limits bound the loop.
   - adaptive thinking is always on
   - `output_config.effort` defaults to `medium`
 - `anthropic.lib.tools.mcp` exists, but it takes a v1 `ClientSession`. We don't use it.
+
+## MCP SDK 2.3.0 spike (run 2026-12-04, scratch project, `mcp==2.3.0`)
+
+Verified by running code against the installed package (source: `mcp/server/mcpserver/utilities/func_metadata.py`,
+`mcp/client/client.py`, `mcp/server/auth/settings.py`), in memory and over real HTTP with uvicorn:
+
+- `ctx.request_context.meta` is a model; `.model_dump()` gives the client's `meta=` keys (for example
+  `trace_id`, `conversation_id`) plus SDK keys under `io.modelcontextprotocol/...`.
+- `ctx.headers` is `None` in memory and a mapping over HTTP. It **includes `authorization`**,
+  so it must never be logged wholesale.
+- A tool annotated `-> Annotated[CallToolResult, OutModel]` still publishes `OutModel`'s output
+  schema and validates `structured_content` against it, and lets the tool set the result's
+  `meta` (it reaches the client as `result.meta`). This is how `_meta.upstream` is returned.
+- `ToolError("msg")` reaches the client as `is_error=True` with the text
+  `Error executing tool <name>: msg`. Arguments that fail the input schema are rejected before
+  the handler runs, also as `is_error=True`.
+- `@mcp.tool(title=..., annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False,
+  idempotent_hint=True, open_world_hint=False))` publishes all of these.
+- `mcp.streamable_http_app(stateless_http=True, json_response=True,
+  transport_security=TransportSecuritySettings(...))` returns a Starlette app that runs its own
+  session-manager lifespan under uvicorn. `@mcp.custom_route("/healthz", methods=["GET"])` adds a
+  plain route.
+- The SDK's built-in auth (`AuthSettings`) needs a full OAuth issuer URL. For one shared service
+  token, a small ASGI middleware that checks `Authorization: Bearer` (skipping `/healthz`) is
+  enough; verified 401 without it, 200 with it.
+- Client over HTTP: `Client(streamable_http_client(url, http_client=httpx2.AsyncClient(headers=...)))`;
+  `call_tool(name, args, meta={...})`.
+- `httpx2` provides `MockTransport` and `ASGITransport` for tests.
+
+Guidance applied from the `mcp-server-dev:build-mcp-server` skill (tool-design reference): give every
+tool `title`, `read_only_hint`, `destructive_hint` and `idempotent_hint`; descriptions say what the tool does,
+what it returns and which sibling to use instead, but never instruct the model how to behave; errors
+include a next step; structured results also carry a JSON text fallback.
