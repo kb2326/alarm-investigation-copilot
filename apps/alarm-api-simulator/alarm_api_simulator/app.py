@@ -11,7 +11,7 @@ from .data.store import AlarmStore
 from .errors import install_error_handlers
 from .faults import FaultPlan
 from .middleware import TraceMiddleware
-from .routes import assets, debug, health
+from .routes import alarms, assets, debug, health
 from .settings import Settings
 
 
@@ -28,6 +28,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_middleware(TraceMiddleware)
     app.include_router(health.router)
     app.include_router(assets.router)
+    app.include_router(alarms.router)
     if settings.debug_routes:
         app.include_router(debug.router)
     return app
