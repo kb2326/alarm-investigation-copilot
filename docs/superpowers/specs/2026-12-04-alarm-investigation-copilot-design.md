@@ -1,7 +1,7 @@
 # Alarm Investigation Copilot: design spec
 
 - **Date:** 2026-12-04
-- **Status:** draft for review
+- **Status:** approved 2026-12-04 (mockup approved for now; UI/UX review with frontend-design and ui-ux-pro-max before the frontend build)
 - **Baseline:** `docs/requirements.md` (every section names the requirement IDs it covers)
 - **Decisions referenced:** DD-01 to DD-04 in `docs/design-decisions.md`
 - **Research referenced:** `docs/research-notes.md`
@@ -600,8 +600,10 @@ generated from the JSON Schema, so the two sides can't drift.
 
 Vite + React + TypeScript, with TanStack Query for REST and a small hook for the SSE stream. Styling is
 plain CSS modules with a control-room look in line with the handbook. Vitest + Testing Library
-cover the components. The visual design is locked with a screen mockup before the
-frontend is built.
+cover the components. The mockup (https://claude.ai/artifact/3LA86RuDNUYPenNAjX7YfQ) is approved
+for now. Before the frontend plan is written, the design is reviewed with the `frontend-design`
+and `ui-ux-pro-max` skills (layout, hierarchy, alarm-severity colours, accessibility,
+operator-under-stress use), and the mockup is updated with what that review finds.
 
 ---
 
