@@ -78,7 +78,13 @@ Full schemas: [`docs/mcp-tool-catalog.md`](docs/mcp-tool-catalog.md). Run the se
 There are about 16 synthetic Markdown documents in `rag/documents/`: operating procedures,
 maintenance manuals, troubleshooting guides and safety instructions, each with metadata
 (type, assets, revision). Ingestion chunks them by heading, embeds the chunks and builds a
-hybrid index. Details: `docs/rag-design.md` *(planned)*.
+hybrid index. Details: [`docs/rag-design.md`](docs/rag-design.md); examples: [`docs/rag-examples.md`](docs/rag-examples.md).
+
+```bash
+make ingest      # build or refresh the index (rebuilds only when documents, model or chunker changed)
+make retrieval   # retrieval service on :8100 (POST /search, GET /health)
+uv run python -m rag.eval   # Recall@5 / MRR on the labelled query set
+```
 
 ## Quick start *(planned)*
 

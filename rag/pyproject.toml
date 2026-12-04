@@ -1,0 +1,32 @@
+[project]
+name = "alarm-rag"
+version = "0.1.0"
+description = "Document RAG: corpus ingestion and hybrid retrieval service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "lancedb==0.42.1",
+    "fastembed==0.9.1",
+    "pyarrow>=20",
+    "pyyaml>=6.0",
+    "fastapi>=0.165.1",
+    "uvicorn>=0.55",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+    "obs",
+]
+
+[tool.uv.sources]
+obs = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+# The folder rag/ is itself the package `rag` (layout required by the submission guidelines).
+# An editable install puts the repo root on sys.path, so `import rag` and
+# `python -m rag.ingestion` resolve to this folder live.
+dev-mode-dirs = [".."]
+
+[tool.hatch.build.targets.wheel]
+bypass-selection = true

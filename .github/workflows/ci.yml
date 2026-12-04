@@ -22,11 +22,18 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+    env:
+      FASTEMBED_CACHE_PATH: var/models
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.12"
+      - name: Cache embedding and reranker models
+        uses: actions/cache@v4
+        with:
+          path: var/models
+          key: fastembed-bge-small-en-v1.5-ms-marco-MiniLM-L-6-v2
       - run: uv sync --frozen
       - run: make test
       - uses: actions/upload-artifact@v4

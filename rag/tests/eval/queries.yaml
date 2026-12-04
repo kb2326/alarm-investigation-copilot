@@ -1,0 +1,67 @@
+# Retrieval eval set: written BEFORE the corpus, phrased the way operators and engineers ask,
+# often without the documents' own wording. A query passes Recall@k when any listed document
+# appears in the top k; MRR uses the rank of the first listed document found.
+# relevant_doc_ids: [] means off-topic: the service must return no results.
+- query: "Discharge Pressure Low BFP-101"
+  filters: {asset_id: BFP-101}
+  relevant_doc_ids: [OP-BFP-003]
+- query: "pump keeps losing pressure after repeated trips, when must the strainer be cleaned"
+  relevant_doc_ids: [MM-BFP-010]
+- query: "how often should the suction strainer be inspected after repeated low pressure events"
+  filters: {asset_id: BFP-101}
+  relevant_doc_ids: [MM-BFP-010]
+- query: "noise like gravel inside the feed pump and bearing getting hot"
+  relevant_doc_ids: [TG-BFP-020, MM-BRG-001]
+- query: "signs of cavitation on a boiler feed pump"
+  relevant_doc_ids: [TG-BFP-020]
+- query: "how do I bring the standby feed pump online"
+  relevant_doc_ids: [OP-BFP-001]
+- query: "start-up sequence for the boiler feed pump"
+  relevant_doc_ids: [OP-BFP-001]
+- query: "feed pump motor drawing too many amps"
+  relevant_doc_ids: [OP-BFP-004]
+- query: "Motor Current High alarm response"
+  filters: {asset_id: BFP-102}
+  relevant_doc_ids: [OP-BFP-004]
+- query: "deaerator level dropping, what happens to feed pump suction"
+  relevant_doc_ids: [OP-DA-001]
+- query: "Level Low alarm on the deaerator"
+  filters: {asset_id: DA-101}
+  relevant_doc_ids: [OP-DA-001]
+- query: "compressor surging and discharge pressure too high"
+  relevant_doc_ids: [OP-CMP-001, TG-CMP-010]
+- query: "Anti-Surge Valve Position Deviation"
+  relevant_doc_ids: [OP-CMP-001, TG-CMP-010]
+- query: "anti-surge valve not following its demand signal, how to check the positioner"
+  relevant_doc_ids: [TG-CMP-010]
+- query: "motor tripped, which connected equipment should be inspected"
+  relevant_doc_ids: [OP-MTR-001]
+- query: "can the motor be restarted straight after a protection trip"
+  relevant_doc_ids: [OP-MTR-001]
+- query: "MCC breaker tripped on overcurrent, maintenance checks"
+  relevant_doc_ids: [MM-MTR-010]
+- query: "winding insulation resistance test"
+  relevant_doc_ids: [MM-MTR-010]
+- query: "isolate the pump before opening the strainer housing"
+  relevant_doc_ids: [SI-LOTO-001]
+- query: "lockout tagout steps for rotating machinery"
+  relevant_doc_ids: [SI-LOTO-001]
+- query: "how should operators prioritise and respond to alarms"
+  relevant_doc_ids: [SI-ALM-002]
+- query: "alarm that keeps coming and going many times an hour"
+  relevant_doc_ids: [TG-CT-001, SI-ALM-002]
+- query: "cooling tower fan vibration alarm chattering"
+  filters: {asset_id: CT-401}
+  relevant_doc_ids: [TG-CT-001]
+- query: "bearing temperature limit and lubrication interval"
+  relevant_doc_ids: [MM-BRG-001]
+- query: "heat exchanger outlet running too hot"
+  relevant_doc_ids: [OP-HX-001]
+- query: "tank level high alarm acknowledged but still active for hours"
+  relevant_doc_ids: [OP-TK-001]
+- query: "quarterly import tariffs and xylophone lessons"
+  relevant_doc_ids: []
+- query: "best pizza recipe with mozzarella and basil"
+  relevant_doc_ids: []
+- query: "which team won the football world cup in 1998"
+  relevant_doc_ids: []

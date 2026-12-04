@@ -9,17 +9,24 @@ license = "MIT"
 package = false
 
 [tool.uv.workspace]
-members = ["apps/alarm-api-simulator", "connectors/obs", "mcp-servers/alarm-management"]
+members = [
+    "apps/alarm-api-simulator",
+    "connectors/obs",
+    "mcp-servers/alarm-management",
+    "rag",
+]
 
 [tool.uv.sources]
 alarm-api-simulator = { workspace = true }
 alarm-mcp = { workspace = true }
+alarm-rag = { workspace = true }
 obs = { workspace = true }
 
 [dependency-groups]
 dev = [
     "alarm-api-simulator",
     "alarm-mcp",
+    "alarm-rag",
     "obs",
     "pytest>=9.2",
     "pytest-cov>=7.1",
@@ -27,13 +34,18 @@ dev = [
     "httpx2>=2.17",
     "ruff>=0.17",
     "mypy>=2.4",
+    "types-PyYAML>=6.0",
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "rag/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "-ra"
+filterwarnings = [
+    # huggingface_hub on Windows without symlink rights: caching still works.
+    "ignore:.*cache-system uses symlinks.*:UserWarning",
+]
 markers = [
     "live: needs a real LLM API key",
     "contract: runs against a live simulator",
@@ -49,6 +61,7 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+"rag/tests/**" = ["S101", "S105", "S106", "RUF001"]  # RUF001: injection tests use confusable characters on purpose
 # Seeded random is the point here: reproducible synthetic data, not security.
 "apps/alarm-api-simulator/alarm_api_simulator/data/generator.py" = ["S311"]
 
@@ -56,9 +69,16 @@ select = ["E", "F", "I", "B", "UP", "S", "ASYNC", "RUF"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+exclude = ["rag/tests/"]
 mypy_path = ["apps/alarm-api-simulator", "connectors/obs", "mcp-servers/alarm-management"]
 files = [
     "apps/alarm-api-simulator/alarm_api_simulator",
     "connectors/obs/obs",
     "mcp-servers/alarm-management/alarm_mcp",
+    "rag",
 ]
+
+[[tool.mypy.overrides]]
+# pyarrow publishes no type information; treat it as untyped rather than failing strict mode.
+module = ["pyarrow", "pyarrow.*"]
+ignore_missing_imports = true
