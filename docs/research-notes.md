@@ -84,3 +84,33 @@ decisions built on them go in `docs/design-decisions.md`.
   the right tool?" goes in a separate eval suite that runs live against the real model.
   https://docs.langchain.com/oss/python/langchain/test/unit-testing ,
   https://engineering.block.xyz/blog/testing-pyramid-for-ai-agents
+
+## Is a tool-calling agent the standard for alarm investigation / root-cause analysis? (2026-12-04)
+
+The evidence for and against an unconstrained ReAct loop:
+
+- **Flow-of-Action** (SOP-enhanced multi-agent RCA, arXiv 2502.08224): a workflow constrained by
+  standard operating procedures got about 64% accuracy against about 35.5% for a plain ReAct agent on a
+  90-incident microservice benchmark. Lesson: **guiding the agent with an SOP beats free-form ReAct.**
+  https://pith.science/paper/2502.08224
+- **Microsoft Research**, "Exploring LLM-based agents for RCA": a ReAct agent with retrieval tools
+  was competitive with baselines and had much higher factual accuracy. It also made more
+  insufficient-information errors, i.e. it stopped before gathering enough evidence.
+  https://arxiv.org/abs/2403.04123
+- **RCAgent** (Alibaba Cloud): a tool-augmented ReAct agent with self-consistency. It beat plain
+  ReAct on root cause, solution and evidence. https://arxiv.org/abs/2310.16340
+- **AgentRCA** (evidence-grounded RCA): uses a ranked hypothesis table instead of free tool calling.
+  https://arxiv.org/html/2607.22385v1
+- **NVIDIA alarm-management agent**: one endpoint (alarm in, evidence package out). Its stages are
+  gathering evidence, specialist analysis and action generation; RAG covers the playbooks, and a
+  safety model checks the output. I couldn't confirm whether it uses a ReAct loop.
+  https://developer.nvidia.com/blog/building-an-analysis-ai-agent-for-industrial-alarm-management-with-nvidia-nemotron/
+- **Anthropic and practitioners**: use workflows for well-defined tasks and agents when the next
+  step depends on what is found. Most production systems are hybrids: a guided flow with bounded
+  agentic steps, turn limits and cost caps. https://www.anthropic.com/research/building-effective-agents ,
+  https://redis.io/blog/agents-vs-workflows/
+
+**Conclusion:** the standard for diagnosis is a **guided agent**. The model chooses tools at
+runtime (as the assignment requires: no fixed sequence), but it follows an investigation playbook
+(SOP): gather enough evidence, track hypotheses, then recommend. A checker validates evidence and
+citations before the answer is shown. Turn and time limits bound the loop.
