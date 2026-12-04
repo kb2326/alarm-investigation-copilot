@@ -191,3 +191,31 @@ Guidance applied from the `mcp-server-dev:build-mcp-server` skill (tool-design r
 tool `title`, `read_only_hint`, `destructive_hint` and `idempotent_hint`; descriptions say what the tool does,
 what it returns and which sibling to use instead, but never instruct the model how to behave; errors
 include a next step; structured results also carry a JSON text fallback.
+
+## LanceDB 0.42.1 + fastembed 0.9.1 spike (run 2026-12-04, scratch project)
+
+Verified by running code (pyarrow 26.0.1, Python 3.12, Windows):
+
+- **Table setup:** `lancedb.connect(dir).create_table(name, data=[...], schema=pa.schema(...))`
+  with list columns (`pa.list_(pa.string())`) and a fixed-size vector (`pa.list_(pa.float32(), 384)`).
+  `table.create_index("text", config=FTS())` builds the BM25 index.
+- **Hybrid search:**
+  `table.search(query_type="hybrid").vector(qvec).text(q).distance_type("cosine").where(sql, prefilter=True).rerank(RRFReranker(K=60, return_score="all")).limit(k).to_list()`.
+- **Scores per row:** `_relevance_score` (RRF), `_distance` (cosine when set) and `_score`
+  (BM25; **`None` when the passage has no keyword hit**).
+- **Filters:** `array_has(asset_ids, 'BFP-101') OR array_has(asset_types, 'boiler_feed_pump')`
+  and `doc_type IN ('maintenance_manual')` both work as prefilters. Values are interpolated into
+  SQL, so they must be validated against strict patterns first.
+- **Confidence signal (cosine):**
+  - Relevant query: top distance about 0.26–0.30, with BM25 hits.
+  - Nonsense query (`zzzqqq xylophone`): distance about 0.50 for everything, no BM25 hits, and
+    FTS alone returns `[]`.
+  - The spec's rule ("distance above a threshold **and** no BM25 hit means low confidence")
+    therefore has a real signal. Calibrate the thresholds on the eval set.
+- **Without an asset filter,** a compressor passage outranked the pump passage for "pump losing
+  discharge pressure" (shared words "discharge pressure"). The asset filter and the asset-id
+  tie-break boost matter.
+- **fastembed `BAAI/bge-small-en-v1.5`:** 384 dimensions.
+  - First load downloads about 67 MB (about 20 s), then loads from `cache_dir` / `FASTEMBED_CACHE_PATH`.
+  - `query_embed` takes about 60–90 ms per query on CPU.
+  - Windows warns about symlinks in the HF cache (harmless).
