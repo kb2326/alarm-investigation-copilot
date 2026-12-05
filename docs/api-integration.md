@@ -45,6 +45,43 @@ Every error has the same body:
 `pagination: {page, page_size, total_items, total_pages}`. A page past the end returns
 `data: []` with the real totals. `page_size > 200` → `422`.
 
+## How the MCP server calls the API
+
+The client is `mcp-servers/alarm-management/alarm_mcp/upstream.py` (`AlarmApiClient`). Tests run
+it against the simulator in memory (`tests/integration/mcp/`), and
+`make contract` (`scripts/contract.sh`) checks the simulator against the Postman collections.
+
+| Item | What the client does |
+|---|---|
+| Base URL | `ALARM_API_BASE_URL` (default `http://localhost:8000`) |
+| Auth | Adds `Authorization: Bearer <ALARM_API_TOKEN>` to every request. The token never appears in results, logs or errors. Callers of the MCP server use a separate token, `MCP_SERVER_TOKEN` |
+| Trace headers | Sends the literal `trace_id`, `x-client-id` and `x-metadata-tag` (`<conversation_id>:<tool>`) on every request (`alarm_mcp/trace.py`). Values that are not short safe tokens are replaced with a generated id |
+| Query encoding | `None` values are dropped, lists become comma lists (`severity=high,critical`), times become UTC `...Z` (`encode_params`) |
+| Paths | One per tool: `GET /assets/search`, `GET /assets/{id}/metadata`, `GET /alarms`, `GET /alarms/{id}`, the six `POST /alarms/...` analysis paths, `POST /recommendations/operator-actions`, `GET /analytics/kpi-definitions`. The tool-to-path table is `docs/mcp-tool-catalog.md` |
+| Not called | `GET /health` and `/calculation-code/*` |
+
+**Pagination.** `list_alarms` reads `GET /alarms` page by page (`page_size` 1–200, default 100)
+until it has `max_items` alarms (default 200) or the last page, at most 10 pages per call. It
+reports `total_items`, `returned` and `truncated`, and one upstream record per page.
+
+**Timeouts and retries.**
+- Each attempt times out after `ALARM_API_TIMEOUT_S` (default 10 s).
+- Up to `ALARM_API_MAX_ATTEMPTS` attempts (default 3, at most 5), only for timeouts, connection
+  errors, 429, 500, 502, 503 and 504. 4xx answers are final.
+- Waits before the next attempt: 0.5 s, then 1 s, each with ±20 % jitter. A `Retry-After` header
+  raises the wait, capped at 10 s.
+- The whole tool call, retries and pages included, stops after 60 s (`TOOL_DEADLINE_S` in
+  `alarm_mcp/pipeline.py`).
+- Tests: `tests/integration/mcp/` drive these paths with the simulator's `SIM_FAULTS`.
+
+**Errors.** The API's error envelope (above) is read for its `message` and the first validation
+errors, then mapped to a tool error (`invalid`, `auth`, `not_found`, `unavailable`,
+`bad_response`) with a message that says what to do next. The table is in the catalogue.
+
+**Every call is recorded.** `_meta.upstream` on each tool result lists the method, path, query,
+body, status, duration, attempts and response headers (never request headers). The GUI trace
+drawer shows it.
+
 ## Endpoints
 
 "Postman reads" lists the response fields the collections use (variables they set or tests
