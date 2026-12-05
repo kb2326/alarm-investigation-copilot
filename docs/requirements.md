@@ -75,7 +75,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | RAG-07 | Source citations, correct and visible in the GUI | UC §2.3, SG §13 | done: citations resolved only from the evidence ledger (`test_citations_only_from_ledger`; `test_retrieval_event_carries_document_details`); GUI shows chips and the Sources tab (`Chip.test.tsx`, `SourcesTab.test.tsx`; e2e `procedure opens Sources at that document`); `gui-answer.png` |
 | RAG-08 | Grounded answer generation | UC §2.3 | done: every cause, consequence and action must cite E#/D# evidence (checker); `test_rag_and_mcp_in_one_run_combined_answer`, e2e acceptance |
 | RAG-09 | No-result and low-confidence handling | UC §2.3 | done: relevance cut, `low_confidence` (close or strong keyword), `test_nonsense_query_returns_no_results`, held-out eval 10/12 flagged (`test_heldout_unsupported_queries_are_mostly_flagged`) |
-| RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | doing: service layer done (normalised injection screen, `test_injection.py`, `test_planted_passage_marked_suspicious_when_retrieved`); prompt wrapping and checker layers in Plan 4 |
+| RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | done: service layer (normalised injection screen, `rag/tests/test_injection.py`, `test_planted_passage_marked_suspicious_when_retrieved`); prompt layer (passages wrapped and escaped as untrusted, `tests/unit/backend/test_ledger.py::test_passage_wrapping_marks_untrusted`); checker layer (`test_action_only_on_suspicious_fails`, `test_failed_answer_never_ships_suspicious_actions`); the corpus has exactly one planted line (`test_exactly_one_planted_injection`) |
 | RAG-11 | Reproducible index; a documented refresh process | SG §7, §24 | done: manifest + atomic rebuild (`test_changed_corpus_triggers_rebuild`, `test_crash_mid_build_keeps_previous_index`, `test_missing_table_triggers_rebuild`), refresh process in `docs/rag-design.md` |
 | RAG-12 | The repo includes example retrieved chunks, document metadata and citation examples | SG §8 | done: `docs/rag-examples.md` (generated, test-checked), `rag/documents/README.md` |
 
@@ -113,44 +113,44 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | TEST-03 | MCP client: connectivity, discovery, invocation, invalid arguments, missing tools, partial failure | SG §13 | done: `tests/integration/toolsources/test_mcp_source.py` (discovery, invocation, tool errors, server down, wrong token) and `test_registry.py` (invalid args, missing tools) |
 | TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | done: `rag/tests/` (89 tests incl. eval gates Recall@5 1.00, MRR 0.913, held-out set) |
 | TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | done: `tests/unit/backend/test_loop.py` (chains, output passing, RAG + MCP, partial failure, conflict) |
-| TEST-06 | API client tests | UC §5 | doing |
+| TEST-06 | API client tests | UC §5 | done: API client tests at every layer: `tests/unit/mcp/test_upstream.py` (retries, backoff, `Retry-After`, timeouts), `tests/unit/mcp/test_pipeline.py`, `test_bad_pages.py`, `tests/integration/mcp/` (tools against the simulator), `tests/integration/toolsources/` (MCP client and retrieval client), `apps/frontend/src/api/client.test.ts` (GUI client) |
 | TEST-07 | Error-path tests | UC §5 | done: error paths across `test_loop.py` (refusal, LLM error, limits, deadline, outages), `test_api.py` (404, 409 `test_busy_is_set_before_the_stream_starts`, 422, 503, `test_unexpected_error_still_ends_the_stream_cleanly`), `test_mcp_source.py` |
 | TEST-08 | At least one automated e2e test: request, MCP, Alarm API, RAG, cited answer | UC §5, §7, SG §13 | done: `tests/e2e/test_acceptance.py` over the real simulator, MCP server and retrieval service |
-| TEST-09 | A coverage report | UC §8 | todo |
-| TEST-10 | Written test-first (TDD) | UC §1 | todo |
+| TEST-09 | A coverage report | UC §8 | done: `make test` prints the coverage table and writes `coverage.xml`, which CI uploads (`test` job, artifact `coverage.xml`). Total 97% (4070 statements, 125 missed) over `apps`, `connectors`, `mcp-servers` and `rag` (last run: 417 passed) |
+| TEST-10 | Written test-first (TDD) | UC §1 | done: every plan task starts with a failing test (`Expected: FAIL` steps in `docs/superpowers/plans/`); the per-task RED/GREEN runs are in the `task-N-tests.log` files kept with the plans; PRs #1, #3 and #4 record the review fixes as made test-first; the catalogue check in `tests/unit/test_docs.py` was shown failing on a section missing a label before it passed |
 
 ## ARCH: Architecture (UC §6; SG §9, §22)
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| ARCH-01 | Clear separation: UI, orchestration, MCP client or registry, MCP server, connectors, RAG ingestion, retrieval service, domain models, auth and config, observability, persistence | UC §6 | todo |
-| ARCH-02 | Diagram showing: GUI, orchestration, MCP client, MCP server, Alarm API, optional secondary source, ingestion pipeline, index, document store, observability, auth boundaries; both the MCP and RAG paths | UC §6, SG §9 | todo |
-| ARCH-03 | The architecture doc explains the full request flow from prompt to grounded answer | SG §9 | todo |
-| ARCH-04 | Reusable connectors and typed contracts | SG §22 | todo |
+| ARCH-01 | Clear separation: UI, orchestration, MCP client or registry, MCP server, connectors, RAG ingestion, retrieval service, domain models, auth and config, observability, persistence | UC §6 | done: `docs/architecture.md` component table and `apps/`, `mcp-servers/`, `rag/`, `connectors/{toolsources,contracts,obs}` layout; persistence is the on-disk RAG index and the in-memory conversation store (`docs/known-limitations.md`) |
+| ARCH-02 | Diagram showing: GUI, orchestration, MCP client, MCP server, Alarm API, optional secondary source, ingestion pipeline, index, document store, observability, auth boundaries; both the MCP and RAG paths | UC §6, SG §9 | done: `docs/architecture-diagram.svg` and `.png`, exported from the handbook; `tests/unit/test_docs.py` checks the export matches the handbook, is standalone and keeps all eight numbered steps; both the MCP and RAG paths and the bearer-token boundary are drawn |
+| ARCH-03 | The architecture doc explains the full request flow from prompt to grounded answer | SG §9 | done: `docs/architecture.md`, numbered request flow from GUI prompt to cited answer, trace ids per hop, degraded paths |
+| ARCH-04 | Reusable connectors and typed contracts | SG §22 | done: `connectors/toolsources` (MCP client, retrieval client, shared `ToolDef` and `ToolOutcome`), `connectors/contracts` (typed run events and answer card), `connectors/obs`; linked from `docs/architecture.md` |
 
 ## DOC: Documentation (UC §8; SG §3, §4, §5, §7)
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| DOC-01 | README: use case, capabilities, stack, MCP server, tool list, RAG corpus and ingestion, quick start, configuration, build and run, test commands, sample interactions, architecture summary, assumptions, known limitations | SG §4 | todo |
-| DOC-02 | `docs/architecture.md` and `docs/architecture-diagram.png` | SG §3 | todo |
-| DOC-03 | `docs/mcp-tool-catalog.md`: per tool, name, purpose, input and output schema, auth, underlying operation, errors, timeout, example invocation and response | SG §5 | todo |
-| DOC-04 | `docs/rag-design.md`: document types, ingestion, extraction, chunking, metadata, embeddings, index, hybrid, ranking, filters, citations, low confidence, injection, refresh | SG §7 | todo |
-| DOC-05 | `docs/api-integration.md` | UC §8, SG §3 | doing |
-| DOC-06 | `docs/design-decisions.md` | SG §3 | doing: DD-01 to DD-09 recorded as decisions are made |
-| DOC-07 | `docs/known-limitations.md` and future improvements | UC §8, SG §3 | todo |
-| DOC-08 | Retrieval index creation instructions | UC §8, SG §8 | todo |
+| DOC-01 | README: use case, capabilities, stack, MCP server, tool list, RAG corpus and ingestion, quick start, configuration, build and run, test commands, sample interactions, architecture summary, assumptions, known limitations | SG §4 | done: `README.md` has the pitch, demo slot, diagram, capabilities, stack, Docker and local quick start, configuration, MCP tools, RAG and index instructions, GUI, tests with commands and counts, sample questions, docs index, assumptions and limitations. The demo link is filled in at submission |
+| DOC-02 | `docs/architecture.md` and `docs/architecture-diagram.png` | SG §3 | done: `docs/architecture.md` and `docs/architecture-diagram.png` (plus SVG), checked by `tests/unit/test_docs.py` |
+| DOC-03 | `docs/mcp-tool-catalog.md`: per tool, name, purpose, input and output schema, auth, underlying operation, errors, timeout, example invocation and response | SG §5 | done: `docs/mcp-tool-catalog.md` covers all 12 MCP tools and `search_procedures`; `test_tool_catalog_lists_every_mcp_tool` fails when a registered tool lacks its section or any of the Input, Output, `**Errors:**` and `**Example:**` labels |
+| DOC-04 | `docs/rag-design.md`: document types, ingestion, extraction, chunking, metadata, embeddings, index, hybrid, ranking, filters, citations, low confidence, injection, refresh | SG §7 | done: `docs/rag-design.md` covers corpus, ingestion, chunking, metadata, embeddings, index, hybrid search, ranking, filters, citations, low confidence, injection and refresh; examples in `docs/rag-examples.md` |
+| DOC-05 | `docs/api-integration.md` | UC §8, SG §3 | done: `docs/api-integration.md` documents the 15 endpoints, auth, trace headers, pagination and how the MCP server calls them |
+| DOC-06 | `docs/design-decisions.md` | SG §3 | done: `docs/design-decisions.md` records DD-01 to DD-11 (option, choice, why, sources) |
+| DOC-07 | `docs/known-limitations.md` and future improvements | UC §8, SG §3 | done: `docs/known-limitations.md` (data, retrieval, agent and safety, GUI, simulator, dependencies, future improvements) |
+| DOC-08 | Retrieval index creation instructions | UC §8, SG §8 | done: index build instructions in `README.md` (RAG corpus section) and `docs/rag-design.md` (Ingestion): `make ingest` or `uv run python -m rag.ingestion [--force]`; Compose builds the index at retrieval start-up |
 
 ## PKG: Packaging and CI (SG §14, §15)
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| PKG-01 | `docker compose up --build` starts the API, MCP server, backend, GUI and retrieval service | SG §14 | todo |
-| PKG-02 | Health checks and service dependency ordering | SG §14 | todo |
-| PKG-03 | Dockerfile, Makefile, `.env.example`, LICENSE | SG §3, §10 | todo |
-| PKG-04 | Setup works from a clean environment using the documented steps | SG §19, §28 | todo |
-| PKG-05 | GitHub Actions: formatting, linting, static analysis, unit, MCP, RAG and integration tests, build validation, dependency or security checks | SG §15 | todo |
-| PKG-06 | The CI status is visible | SG §19 | todo |
+| PKG-01 | `docker compose up --build` starts the API, MCP server, backend, GUI and retrieval service | SG §14 | done: `docker-compose.yml` has five services; CI `images` job builds and starts the stack from a clean checkout and asserts `/api/health` through the GUI proxy (run 47504007062) |
+| PKG-02 | Health checks and service dependency ordering | SG §14 | done: health checks on every service and `depends_on: condition: service_healthy` start order; `tests/unit/test_packaging.py` (`test_compose_has_five_services_with_healthchecks`, `test_compose_start_order`) |
+| PKG-03 | Dockerfile, Makefile, `.env.example`, LICENSE | SG §3, §10 | done: `Dockerfile`, `apps/frontend/Dockerfile`, `Makefile`, `.env.example` (checked against Compose by `test_env_example_documents_compose_variables`), `LICENSE` (MIT) |
+| PKG-04 | Setup works from a clean environment using the documented steps | SG §19, §28 | done: the CI `images` job copies `.env.example` to `.env` with no LLM key on a fresh checkout and reaches a healthy stack; the `test` job runs the documented `uv sync --frozen` and `make test` from scratch |
+| PKG-05 | GitHub Actions: formatting, linting, static analysis, unit, MCP, RAG and integration tests, build validation, dependency or security checks | SG §15 | done: `.github/workflows/ci.yml` jobs `lint` (ruff format and check, mypy), `test`, `contract` (newman), `frontend` (lint, typecheck, Vitest, Playwright), `images` (build validation) and `security`; all green in run 47504007062 |
+| PKG-06 | The CI status is visible | SG §19 | done: the CI badge is at the top of `README.md`; runs at https://github.com/kb2326/alarm-investigation-copilot/actions |
 
 ## OBS: Observability (SG §16)
 
@@ -163,22 +163,22 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SEC-01 | No committed API keys, tokens, passwords, cloud credentials or certificates | SG §10 | todo |
+| SEC-01 | No committed API keys, tokens, passwords, cloud credentials or certificates | SG §10 | done: gitleaks (full history) in the CI `security` job, green in run 47504007062; `.env` and `.env.*` are gitignored, and `git ls-files` shows only `.env.example`; every setting comes from the environment |
 | SEC-02 | MCP tool authorization and protection against tool misuse | SG §17 | done: server side (service token, read-only tools, capped inputs) and client side (schema validation, write guard); `test_registry.py` |
-| SEC-03 | Input validation and output encoding | SG §17 | todo |
+| SEC-03 | Input validation and output encoding | SG §17 | done: pydantic validation on every service boundary (tool inputs and outputs, chat API, retrieval filters with strict patterns); the GUI renders model and document text as React text, with no `dangerouslySetInnerHTML` or `innerHTML` in `apps/frontend/src` |
 | SEC-04 | Prompt injection and retrieved-document trust boundaries | SG §17 | done: passages wrapped and escaped as untrusted (`test_wrapper_cannot_be_closed_by_document_text`); never act on suspicious-only evidence (`test_action_only_on_suspicious_fails`, `test_failed_answer_never_ships_suspicious_actions`) |
-| SEC-05 | SQL injection prevention (no unsafe SQL) | SG §17, §28 | todo |
+| SEC-05 | SQL injection prevention (no unsafe SQL) | SG §17, §28 | done: the project has no SQL. The index is LanceDB (vector and BM25), filters are validated patterns, and `grep -rniE "select |insert into|execute\(" --include=*.py` finds only a route function named `execute` in the simulator (`routes/platform.py`), which is not SQL |
 | SEC-06 | Any write operation requires explicit user confirmation | SG §17, §28 | done: non-read-only tools need explicit confirmation; `test_write_tool_requires_confirmation` |
-| SEC-07 | Dependency risk addressed | SG §17 | todo |
+| SEC-07 | Dependency risk addressed | SG §17 | done: CI `security` job runs `pip-audit` on the locked runtime set and `npm audit --omit=dev --audit-level=high`; green in run 47504007062. Result is time-bound; see `docs/known-limitations.md` |
 
 ## SUB: Submission and demo (UC §8; SG §2, §11, §12, §18–20)
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| SUB-01 | GitHub repository accessible to evaluators | SG §2 | todo |
-| SUB-02 | Meaningful commits (`feat:`, `test:`, `docs:`) | SG §11 | doing: conventional commits on every branch (`git log`) |
-| SUB-03 | At least one PR: summary, scope, architecture changes, MCP tools, RAG workflow, screenshots, test evidence, design decisions, known limitations, review checklist | SG §11, §12 | todo |
-| SUB-04 | Screenshots or recording: tool-discovery view, MCP trace, RAG citations, one success, one failure or degraded scenario | SG §18 | todo |
-| SUB-05 | Demo video of up to 10 minutes, uploaded and linked in the README | UC §8, SG §18 | todo |
-| SUB-06 | The submission email follows the template (SG §20), including estimated hours | SG §20 | todo |
+| SUB-01 | GitHub repository accessible to evaluators | SG §2 | done: public repository https://github.com/kb2326/alarm-investigation-copilot |
+| SUB-02 | Meaningful commits (`feat:`, `test:`, `docs:`) | SG §11 | done: 113 commits with `feat:`, `test:`, `docs:`, `fix:` and `ci:` prefixes and requirement IDs; the only others are the six PR merge commits (`git log --oneline`) |
+| SUB-03 | At least one PR: summary, scope, architecture changes, MCP tools, RAG workflow, screenshots, test evidence, design decisions, known limitations, review checklist | SG §11, §12 | done: PRs #1 to #6 merged, each with summary, scope, tools, test evidence, review findings and limitations (`gh pr list --state all`); the Plan 6 PR is opened at submission |
+| SUB-04 | Screenshots or recording: tool-discovery view, MCP trace, RAG citations, one success, one failure or degraded scenario | SG §18 | doing: screenshots committed (`docs/evidence/screenshots/`); the recorded demo with the trace and a degraded scenario is Task 7 |
+| SUB-05 | Demo video of up to 10 minutes, uploaded and linked in the README | UC §8, SG §18 | doing: the demo pipeline is built (`npm run demo` in `apps/frontend`, title card, captions); recording and upload are pending |
+| SUB-06 | The submission email follows the template (SG §20), including estimated hours | SG §20 | doing: email drafted from the template (local file); hours and video link to fill in before sending |
 | SUB-07 | The sharing checklist (SG §19) is ticked before sending | SG §19 | todo |

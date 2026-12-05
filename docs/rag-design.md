@@ -15,7 +15,7 @@ rag/documents/*.md                               validate query and filters (str
 ```
 
 ## Corpus (RAG-01)
-- **The set:** 16 synthetic documents: 9 operating procedures, 3 maintenance manuals, 2
+- **The set:** 16 synthetic documents: 8 operating procedures, 3 maintenance manuals, 3
   troubleshooting guides and 2 safety instructions. They use the simulator's asset ids and alarm
   names. Catalogue and fixtures: `rag/documents/README.md`.
 - **Two deliberate fixtures:**

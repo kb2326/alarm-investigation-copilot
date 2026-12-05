@@ -7,9 +7,10 @@ evidence from an Alarm Management API through **MCP tools**, finds the matching 
 procedures** with RAG, and returns one answer in which every cause and action is **cited**,
 next to a full **tool trace**.
 
-> **Status:** design approved, build in progress. Commands below marked *(planned)* are
-> being built. See [design spec](docs/superpowers/specs/2026-12-04-alarm-investigation-copilot-design.md)
-> and [requirements](docs/requirements.md).
+## Demo
+
+<!-- DEMO_LINK -->
+![Demo poster](docs/evidence/demo-poster.png)
 
 ## What it does
 
@@ -29,30 +30,6 @@ retriever over the hybrid index. The numbers match the request flow in
 [`docs/architecture.md`](docs/architecture.md), which also covers the components, trace ids and
 degraded paths. The diagram is also available as [SVG](docs/architecture-diagram.svg).
 
-The same flow as a Mermaid chart:
-
-```mermaid
-flowchart TB
-    U([Operator / engineer]) --> GUI[React GUI]
-    GUI <-->|JSON + live SSE trace| API[Chat API · FastAPI]
-    API --> AG[Guided agent]
-    AG <--> LLM[(Claude API)]
-    AG --> CHK[Checker: citations · evidence · conflicts]
-    CHK -->|cited answer| API
-    AG <--> REG[Tool registry]
-    REG -.-> OBS[Structured logs + trace]
-
-    REG <--> MCPC[MCP client]
-    MCPC <-->|streamable HTTP| MCPS
-    subgraph auth [Bearer-token boundary]
-        MCPS[MCP server · alarm-management] <-->|trace headers| SIM[Alarm API simulator]
-    end
-
-    REG <--> RET[Retrieval service]
-    RET <--> IDX[(Hybrid index · BM25 + vectors)]
-    DOCS[/Procedures · manuals · troubleshooting · safety/] --> ING[Ingestion] --> IDX
-```
-
 The copilot reaches the Alarm API **only** through the MCP server. MCP and RAG both run inside
 the same agent loop, which produces one cited answer.
 
@@ -66,6 +43,49 @@ the same agent loop, which produces one cited answer.
 | RAG | LanceDB (embedded hybrid search, RRF), fastembed `bge-small-en-v1.5` |
 | Alarm API | FastAPI simulator matching the supplied Postman collections |
 | Quality | pytest, ruff, mypy, Vitest, newman, GitHub Actions, Docker Compose |
+
+## Quick start
+
+Docker (the whole stack):
+
+```bash
+cp .env.example .env          # set LLM_API_KEY (needed for chat; the GUI loads without it)
+docker compose up --build     # simulator, MCP server, retrieval, backend, GUI (or: make up)
+# then open http://localhost:8081
+```
+
+`GUI_PORT` in `.env` changes the port. The GUI is bound to 127.0.0.1 (`GUI_BIND`); it has no login,
+so `GUI_BIND=0.0.0.0` exposes it to your network.
+
+| Service | Port |
+|---|---|
+| Alarm API simulator | 8000 |
+| MCP server | 9000 (`/mcp`) |
+| Retrieval | 8100 |
+| Backend | 8080 |
+| GUI | 8081 (`GUI_PORT`; the only port published to the host) |
+
+Local development (without Docker). Run each in its own terminal, after `make setup`:
+
+```bash
+make sim         # Alarm API simulator   :8000
+make mcp         # MCP server            :9000/mcp
+make ingest      # build the RAG index (once)
+make retrieval   # retrieval service     :8100
+make backend     # copilot backend       :8080 (needs LLM_API_KEY for chat)
+make frontend-dev  # GUI dev server      http://127.0.0.1:5173
+```
+
+The backend's chat API streams each run as server-sent events (`plan`, `tool_call_started`,
+`tool_call_finished`, `retrieval`, `model_turn`, `checker`, `answer`, ...), so the GUI can show
+the plan, the tool trace and the cited answer as they happen.
+
+## Configuration
+
+Every setting is an environment variable. [`.env.example`](.env.example) lists all of them with a
+comment each. The ones you will touch: `LLM_API_KEY` (required for chat), `LLM_MODEL`
+(default `claude-opus-5-5`; `claude-sonnet-5-5` is cheaper), `GUI_PORT` and `GUI_BIND`. Never commit
+`.env`; it is gitignored.
 
 ## MCP tools
 
@@ -87,7 +107,7 @@ Full schemas: [`docs/mcp-tool-catalog.md`](docs/mcp-tool-catalog.md). Run the se
 
 ## RAG corpus
 
-There are about 16 synthetic Markdown documents in `rag/documents/`: operating procedures,
+There are 16 synthetic Markdown documents in `rag/documents/`: operating procedures,
 maintenance manuals, troubleshooting guides and safety instructions, each with metadata
 (type, assets, revision). Ingestion chunks them by heading, embeds the chunks and builds a
 hybrid index. Details: [`docs/rag-design.md`](docs/rag-design.md); examples: [`docs/rag-examples.md`](docs/rag-examples.md).
@@ -118,66 +138,29 @@ of the way in a drawer, and opens on demand.
 
 ![Trace drawer](docs/evidence/screenshots/gui-drawer.png)
 
-Run it with the backend (see below) running on :8080:
-
-```bash
-cd apps/frontend && npm install && npm run dev    # http://127.0.0.1:5173
-```
-
-`GUI_BACKEND_URL` (default `http://localhost:8080`) sets where the dev server proxies `/api`.
-More in [`apps/frontend/README.md`](apps/frontend/README.md).
-
-GUI tests use a scripted backend, so they need no API key and cost no credit:
-
-```bash
-cd apps/frontend && npm test       # Vitest unit and component tests
-cd apps/frontend && npm run e2e    # Playwright browser tests with axe accessibility checks
-```
-
-## Quick start
-
-```bash
-cp .env.example .env          # set LLM_API_KEY
-docker compose up --build     # simulator, MCP server, retrieval, backend, GUI (or: make up)
-open http://localhost:8081    # GUI_PORT in .env changes this; bound to 127.0.0.1 (GUI_BIND)
-```
-
-| Service | Port |
-|---|---|
-| Alarm API simulator | 8000 |
-| MCP server | 9000 (`/mcp`) |
-| Retrieval | 8100 |
-| Backend | 8080 |
-| GUI | 8081 (`GUI_PORT`; the only port published to the host, on 127.0.0.1 only. `GUI_BIND=0.0.0.0` exposes it; the GUI has no login) |
+With Docker the GUI is at http://localhost:8081. For development, run the backend on :8080 and
+then `make frontend-dev`. `GUI_BACKEND_URL` (default `http://localhost:8080`) sets where the dev
+server proxies `/api`. More in [`apps/frontend/README.md`](apps/frontend/README.md).
 
 ## Tests
 
 ```bash
-make test        # unit, MCP, RAG, orchestration, e2e (scripted fake LLM; no key needed)
-                 # pytest 402 tests; the GUI adds Vitest 146 and Playwright 9 (incl. axe), run from apps/frontend
+make test        # pytest with coverage (writes coverage.xml); scripted fake LLM, no key needed
 make contract    # Postman collections via newman against the simulator
+make lint        # ruff format check, ruff check, mypy
+cd apps/frontend && npm test       # Vitest unit and component tests
+cd apps/frontend && npm run e2e    # Playwright browser tests with axe accessibility checks
 make test-live   # real Claude on the acceptance scenario + six example questions (costs credit)
 make test-live Q=acceptance   # one case only
 ```
 
+Counts at the last run: pytest 417 tests (8 live tests are deselected), Vitest 159 tests,
+Playwright 9 tests including axe (one screenshot test is skipped unless asked for).
+
 `make test` never calls a paid model: the live evals are excluded and skip without
 `LLM_API_KEY`. A live run writes `docs/evidence/live-eval-<date>-<model>.md` with the model, tool path,
-tokens and estimated cost per question. Set `LLM_MODEL=claude-sonnet-5-5` for cheaper
-development runs.
-
-### Run the services locally (without Docker)
-
-```bash
-make sim         # Alarm API simulator   :8000
-make mcp         # MCP server            :9000/mcp
-make ingest      # build the RAG index (once)
-make retrieval   # retrieval service     :8100
-make backend     # copilot backend       :8080 (needs LLM_API_KEY for chat)
-```
-
-The backend's chat API streams each run as server-sent events (`plan`, `tool_call_started`,
-`tool_call_finished`, `retrieval`, `model_turn`, `checker`, `answer`, ...), so the GUI can show
-the plan, the tool trace and the cited answer as they happen.
+tokens and estimated cost per question. The acceptance scenario also runs as an automated
+end-to-end test against a scripted model.
 
 ## Sample questions
 
@@ -193,18 +176,21 @@ the plan, the tool trace and the cited answer as they happen.
 
 ## Docs
 
-[Requirements](docs/requirements.md) ·
-[Design spec](docs/superpowers/specs/2026-12-04-alarm-investigation-copilot-design.md) ·
-[Design decisions](docs/design-decisions.md) · [Research notes](docs/research-notes.md)
+- [Architecture](docs/architecture.md): components, request flow, trace ids
+- [MCP tool catalogue](docs/mcp-tool-catalog.md): all 12 tools with schemas, errors, examples
+- [RAG design](docs/rag-design.md) and [examples](docs/rag-examples.md)
+- [API integration](docs/api-integration.md): the Alarm API as the simulator serves it
+- [Design decisions](docs/design-decisions.md) and [research notes](docs/research-notes.md)
+- [Requirements](docs/requirements.md): the locked checklist, with evidence
+- [Design spec](docs/superpowers/specs/2026-12-04-alarm-investigation-copilot-design.md)
+- [Known limitations](docs/known-limitations.md)
 
-## Assumptions and limitations
+## Known limitations
 
-- The Alarm API is a local simulator with seeded synthetic data. Its response shapes beyond the
-  fields Postman checks are our own design.
-- The product needs an LLM API key. There is no offline mode.
-- Conversations are held in memory, last only for the session and are not evicted (fine for a
-  demo; a real deployment would add a store with expiry).
-- Answers are checked by deterministic rules (evidence exists, conflicts follow the procedure),
-  not by a second model. The rules check structure and citations, not whether the reasoning is
-  right; the live eval and a human reviewer cover that.
-- The full list will be in `docs/known-limitations.md` *(planned)*.
+The Alarm API is a local simulator, conversations live in memory, and answers are checked by
+deterministic rules, not a second model. The product needs an LLM API key; there is no offline
+mode. The full list is in [`docs/known-limitations.md`](docs/known-limitations.md).
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

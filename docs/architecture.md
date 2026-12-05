@@ -38,7 +38,7 @@ Each part has one job and talks to its neighbours through a typed interface.
 | Retrieval service | Hybrid search (keyword plus vectors, fused with RRF), filters, and a screen for instruction-like text | [`rag/retrieval`](../rag/retrieval) |
 | Manuals | The synthetic corpus the index is built from | [`rag/documents`](../rag/documents) |
 | Typed contracts | Run events and the answer card, shared by the backend and the GUI | [`connectors/contracts`](../connectors/contracts) |
-| Observability | Structured logs and the trace middleware for the HTTP services | [`connectors/obs`](../connectors/obs) |
+| Observability | Structured logs. The trace middleware covers the simulator, the Chat API and the retrieval service. The MCP server logs the ids itself | [`connectors/obs`](../connectors/obs) |
 
 Three boundaries matter most:
 
@@ -64,8 +64,8 @@ The numbers match the diagram.
    the registry is built: the MCP client discovers the tools, and the local tools are added. The
    run's events (plan, tool calls, passages, checker result, answer) are queued and streamed.
 4. **Agent and Claude API.** Each turn sends the messages and the tool schemas to the model, which
-   returns the next tool call. The model first calls `state_plan`, then the tools it needs. The
-   code only fixes the evidence standard, the turn and tool-call limits and the time limit.
+   returns the next tool call. The playbook ([`agent/playbook.py`](../apps/backend/copilot/agent/playbook.py)) tells the model to call `state_plan` first, then the tools it needs. The code does not enforce that
+   order. It only fixes the evidence standard, the turn and tool-call limits and the time limit.
 5. **Agent and tool registry.** The loop passes each tool call to the registry. The registry
    checks the arguments against the tool's JSON Schema, then routes the call. Every result gets an
    evidence id in the ledger.
@@ -96,11 +96,11 @@ answer that caused it.
 
 | Hop | How the ids travel |
 |---|---|
-| GUI to Chat API | The Chat API takes the incoming `trace_id` or creates one, and returns it in the `trace_id` response header and in every event |
+| GUI to Chat API | The GUI does not send a `trace_id`. The Chat API takes an incoming one if present, otherwise creates one, and returns it in the `trace_id` response header and in every event |
 | Backend to MCP server | In the MCP request `_meta`: `trace_id`, `conversation_id`, `client_id` |
 | Backend to retrieval service | HTTP headers `trace_id`, `x-client-id`, `x-metadata-tag` |
 | MCP server to Alarm API | The same three headers, literally `trace_id`, `x-client-id`, `x-metadata-tag` |
-| Every service | The trace middleware binds the ids to each log line and echoes them on the response |
+| Logging | The trace middleware (simulator, Chat API, retrieval) binds the ids to each log line and echoes them on the response. The MCP server has no such middleware: it reads the ids from `_meta` or headers and logs them on every `tool_call` line |
 
 The code is in [`agent/registry.py`](../apps/backend/copilot/agent/registry.py) (`RunContext`),
 [`alarm_mcp/trace.py`](../mcp-servers/alarm-management/alarm_mcp/trace.py) and
@@ -115,7 +115,7 @@ These live outside the app so another agent could reuse them:
   the shared `ToolDef` and `ToolOutcome` types. Every source returns the same outcome shape.
 - [`connectors/contracts`](../connectors/contracts): the run events and the answer card, as
   Pydantic models.
-- [`connectors/obs`](../connectors/obs): logging setup and the trace middleware.
+- [`connectors/obs`](../connectors/obs): logging setup and the trace middleware (used by the simulator, the Chat API and retrieval).
 
 The GUI types are generated, not written by hand:
 

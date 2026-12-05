@@ -69,8 +69,9 @@ Nothing here is hidden elsewhere: the tests and docs it points to show the curre
 
 ## Dependencies
 Dependency risk is checked in CI, not by hand: `pip-audit` (Python), `npm audit` (the GUI) and
-`gitleaks` (secrets) run in CI (`.github/workflows/ci.yml`). The last runs found no
-known vulnerabilities and no secrets. New advisories can appear at any time, so the CI result,
+`gitleaks` (secrets) run in CI (`.github/workflows/ci.yml`). The security job passed in
+[CI run 47504007062](https://github.com/kb2326/alarm-investigation-copilot/actions/runs/47504007062).
+New advisories can appear at any time, so the CI result,
 not this page, is the current answer.
 
 ## Future improvements

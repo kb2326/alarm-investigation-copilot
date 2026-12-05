@@ -43,7 +43,7 @@ registered tool, and `search_procedures`, has a section with Input, Output, Erro
     calls.
 - **Timeout and retries:**
   - Each upstream attempt times out after `ALARM_API_TIMEOUT_S` (default 10 s).
-  - Retried only on timeouts, connection errors, 429 and 5xx.
+  - Retried only on timeouts, connection errors, 429, 500, 502, 503 and 504.
   - `ALARM_API_MAX_ATTEMPTS` attempts (default 3).
   - Waits of 0.5 s then 1 s, each with ±20 % jitter. `Retry-After` is honoured, capped at 10 s.
   - Never retried on 4xx.
@@ -76,7 +76,7 @@ registered tool, and `search_procedures`, has a section with Input, Output, Erro
 Output: `results[]` of `{asset_id, name, asset_type, site, unit, criticality, match_score}`. A
 `match_score` of 1.0 means an exact match.
 
-**Errors:** An empty `query` or a `limit` outside 1–50 is rejected by the schema. No match is not an error: `results` is `[]`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** An empty `query` or a `limit` outside 1–50 is rejected by the schema. No match is not an error: `results` is `[]`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `search_assets(query="Boiler Feed Pump 101", limit=2)`
 
@@ -96,7 +96,7 @@ Output: `asset_id, name, asset_type, site, unit, manufacturer, model, install_da
 operating_limits{}, related_assets[{asset_id, name, relation}], maintenance_history[{date,
 work_order, description}]`.
 
-**Errors:** An id that doesn't match the pattern is rejected by the schema. An unknown id is a 404: `No asset with id BFP-999. Use search_assets to find valid ids`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** An id that doesn't match the pattern is rejected by the schema. An unknown id is a 404: `No asset with id BFP-999. Use search_assets to find valid ids`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `get_asset_metadata(asset_id="BFP-101")`
 
@@ -132,7 +132,7 @@ alarm_name, alarm_type, severity, status, priority (1–4), start_time, end_time
 limit, unit_of_measure, site, unit`. `truncated` is true when more alarms matched than were
 returned. `_meta.upstream` has one record per page read.
 
-**Errors:** A bad enum value or an inverted time window is rejected before any upstream call. A filter that matches nothing returns `alarms: []`. More matches than `max_items` sets `truncated: true`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A bad enum value or an inverted time window is rejected before any upstream call. A filter that matches nothing returns `alarms: []`. More matches than `max_items` sets `truncated: true`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `list_alarms(asset_id="BFP-101", severity=["high","critical"], start_time="2026-09-05T08:00:00Z",
             end_time="2026-12-04T08:00:00Z", max_items=2)`
@@ -154,7 +154,7 @@ returned. `_meta.upstream` has one record per page read.
 Output: every `list_alarms` field plus `description`, `setpoint` and `related_alarm_ids`. Related
 alarms are on the same or a related asset, within ±15 minutes.
 
-**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For `get_alarm` that tool is `list_alarms`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For `get_alarm` that tool is `list_alarms`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `get_alarm(alarm_id="ALM-000001")`
 
@@ -185,7 +185,7 @@ API's `time_range`.
 
 Output: `{time_range, group_by, groups[{key{}, kpis{}}], totals{}}`, with the largest group first.
 
-**Errors:** An unknown KPI or group field, or a start time not before the end time, is rejected before the call. An empty window returns zero totals, not an error. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** An unknown KPI or group field, or a start time not before the end time, is rejected before the call. An empty window returns zero totals, not an error. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `summarize_alarms(asset_ids=["BFP-101"], severity=["high","critical"],
                  start_time="2026-09-05T08:00:00Z", end_time="2026-12-04T08:00:00Z")`
@@ -210,7 +210,7 @@ Output: `{time_range, group_by, groups[{key{}, kpis{}}], totals{}}`, with the la
 Output: `{bucket, series[{metric, points[{t, value}]}]}`. Every bucket is present: empty buckets
 have a count of 0 and an ack delay of null.
 
-**Errors:** A window that needs more than 2000 buckets is a 422, shown as `Invalid request: …`. Hourly buckets over a long window hit this first. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A window that needs more than 2000 buckets is a 422, shown as `Invalid request: …`. Hourly buckets over a long window hit this first. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `get_alarm_trends(asset_ids=["BFP-101"], start_time="2026-12-01T00:00:00Z",
                  end_time="2026-12-04T00:00:00Z")`
@@ -237,7 +237,7 @@ confidence, lift, median_lag_minutes}]}`, top 20 by support. A negative `median_
 means `alarm_b` usually comes first. Rank pairs by support and confidence: lift is inflated for
 rare alarms.
 
-**Errors:** An empty `asset_ids` list is rejected by the schema. No pairs above `min_support` returns `pairs: []`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** An empty `asset_ids` list is rejected by the schema. No pairs above `min_support` returns `pairs: []`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `correlate_alarms(asset_ids=["BFP-101"], severity_threshold="high",
                  start_time="2026-09-05T08:00:00Z", end_time="2026-12-04T08:00:00Z")`
@@ -262,7 +262,7 @@ rare alarms.
 Output: `{unit, site, threshold_count, rolling_window_minutes, flood_windows[{start, end,
 alarm_count, top_alarms[{alarm_name, count}]}]}`.
 
-**Errors:** A bad window or a `threshold_count` below 2 is rejected before the call. No flood returns `flood_windows: []`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A bad window or a `threshold_count` below 2 is rejected before the call. No flood returns `flood_windows: []`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `analyze_alarm_floods(site="EastRefinery", unit="Unit 2",
                      start_time="2026-11-01T00:00:00Z", end_time="2026-12-04T08:00:00Z")`
@@ -285,7 +285,7 @@ alarm_count, top_alarms[{alarm_name, count}]}]}`.
 
 Output: `candidates[{alarm_name, asset_id, reason: chattering|stale, recurrence, stale_minutes}]`.
 
-**Errors:** A bad window or a threshold below its minimum is rejected before the call. No candidates returns `candidates: []`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A bad window or a threshold below its minimum is rejected before the call. No candidates returns `candidates: []`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `find_rationalization_candidates(site="NorthPlant", unit="Unit 4",
     start_time="2026-09-05T08:00:00Z", end_time="2026-12-04T08:00:00Z")`
@@ -305,7 +305,7 @@ Output: `candidates[{alarm_name, asset_id, reason: chattering|stale, recurrence,
 Output: `{alarm_id, score 0–100, priority P1–P4, factors[{name, weight, value}]}`. The factors are
 `severity` (weight 0.4), `asset_criticality` (0.3), `active` (0.2) and `recurrence_24h` (0.1).
 
-**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For `score_alarm_priority` that tool is `list_alarms`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For `score_alarm_priority` that tool is `list_alarms`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `score_alarm_priority(alarm_id="ALM-001768")`
 
@@ -332,7 +332,7 @@ related_context, asset_context, historical_pattern}`. A block the request didn't
 The actions are the API's generic rules for that alarm name. The procedures and manuals can
 extend or contradict them, and the copilot checks for that (FLOW-05).
 
-**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For this tool that tool is `list_alarms`. Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** A 404 means the id is unknown and the text names the tool that finds valid ids. For this tool that tool is `list_alarms`. The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `get_operator_recommendations(alarm_id="ALM-000001", include_related=false,
                              include_historical_pattern=false)`
@@ -350,7 +350,7 @@ extend or contradict them, and the copilot checks for that (FLOW-05).
 Output: `kpis[{name, definition, formula, unit}]` for the five KPIs that `summarize_alarms`
 reports.
 
-**Errors:** There are no inputs, so the only failures are the common ones (upstream down, credentials). Auth, the {timeout, retry} rules and the 60 s call limit are the common ones above.
+**Errors:** There are no inputs, so the only failures are the common ones (upstream down, credentials). The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
 
 **Example:** `list_kpi_definitions()`
 
@@ -384,7 +384,7 @@ suspicious`. The ledger gives each passage a `D#` id and shows it to the model i
 headers `trace_id`, `x-client-id` and `x-metadata-tag` are sent (`<conversation>:search_procedures`).
 
 **Errors:** a 422 from the service becomes an error result naming the bad field. An unreachable
-service or a 5xx becomes `retrieval service unavailable … Continue without procedures and list it
+service or a 500, 502, 503 or 504 becomes `retrieval service unavailable … Continue without procedures and list it
 as a gap`, and the checker then forces the status to `partial`. The client timeout is 20 s and
 there is no retry. A query that matches nothing is not an error: `results: []` with a `reason`,
 and `low_confidence: true`.

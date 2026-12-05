@@ -30,6 +30,21 @@ def test_diagram_keeps_every_numbered_step() -> None:
 CATALOG = ROOT / "docs/mcp-tool-catalog.md"
 
 
+LABELS = ("Input", "Output", "**Errors:**", "**Example:**")
+
+
+def missing_labels(body: str) -> list[str]:
+    """The catalogue labels a tool section lacks."""
+    return [label for label in LABELS if label not in body]
+
+
+def test_missing_labels_flags_a_section_without_errors_or_example() -> None:
+    complete = "| Input | Type |\nOutput: x\n**Errors:** y\n**Example:** `f()`"
+    assert missing_labels(complete) == []
+    assert missing_labels(complete.replace("**Example:**", "Example")) == ["**Example:**"]
+    assert missing_labels("Errors and Example are mentioned in prose") == list(LABELS)
+
+
 async def test_tool_catalog_lists_every_mcp_tool() -> None:
     """Every registered MCP tool, and search_procedures, has a complete section (DOC-03)."""
     from alarm_mcp.server import build_server
@@ -43,5 +58,4 @@ async def test_tool_catalog_lists_every_mcp_tool() -> None:
         parts = doc.split(f"### `{name}`", 1)
         assert len(parts) == 2, f"{name} has no heading in the catalogue"
         body = parts[1].split("\n### ", 1)[0].split("\n## ", 1)[0]
-        for word in ("Input", "Output", "Errors", "Example"):
-            assert word in body, f"{name} section lacks '{word}'"
+        assert missing_labels(body) == [], f"{name} section lacks {missing_labels(body)}"
