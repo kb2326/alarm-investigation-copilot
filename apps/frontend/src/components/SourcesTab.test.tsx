@@ -41,7 +41,10 @@ describe("SourcesTab", () => {
     const state = fold(happy);
     render(<SourcesTab state={state} target={null} />);
     expect(screen.getAllByText(/Suspicious:/)).toHaveLength(1);
-    expect(document.getElementById("passage-D2")).toHaveTextContent("Suspicious:");
+    const d2 = document.getElementById("passage-D2")!;
+    expect(d2).toHaveTextContent("Suspicious:");
+    expect(d2.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(d2.textContent).not.toContain("⚠");
   });
 
   it("highlights every passage of a document when the target is a doc id", () => {

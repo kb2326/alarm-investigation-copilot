@@ -66,8 +66,9 @@ export default function App() {
       headerActions={
         <button
           type="button"
+          id="trace-toggle"
           aria-expanded={drawerOpen}
-          aria-controls="trace-panel"
+          aria-controls={drawerOpen ? "trace-drawer" : undefined}
           onClick={toggleDrawer}
         >
           Trace ({total})

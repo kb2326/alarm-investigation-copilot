@@ -40,7 +40,12 @@ function Drawer({ target, state, onClose, mode = "wide" }: Omit<TraceDrawerProps
   const errors = state.runs.reduce((n, r) => n + errorCount(r), 0);
 
   function close() {
-    if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    if (opener instanceof HTMLElement && opener.isConnected && opener !== document.body) {
+      opener.focus();
+    } else {
+      // The opener is gone (or was nothing): the header toggle is the stable place to land.
+      document.getElementById("trace-toggle")?.focus();
+    }
     onClose();
   }
 
@@ -72,7 +77,10 @@ function Drawer({ target, state, onClose, mode = "wide" }: Omit<TraceDrawerProps
     const first = items[0];
     const lastItem = items[items.length - 1];
     if (!first || !lastItem) return;
-    if (event.shiftKey && document.activeElement === first) {
+    if (
+      event.shiftKey &&
+      (document.activeElement === first || document.activeElement === dialog.current)
+    ) {
       event.preventDefault();
       lastItem.focus();
     } else if (!event.shiftKey && document.activeElement === lastItem) {
@@ -100,6 +108,7 @@ function Drawer({ target, state, onClose, mode = "wide" }: Omit<TraceDrawerProps
   return (
     <aside
       ref={dialog}
+      id="trace-drawer"
       role="dialog"
       aria-label="Trace"
       aria-modal={overlay ? true : undefined}

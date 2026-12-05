@@ -107,6 +107,25 @@ describe("TraceDrawer", () => {
     expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 
+  it("wraps Shift+Tab from the dialog container to the last focusable", async () => {
+    render(
+      wrap(<TraceDrawer open mode="medium" target={null} state={fold(happy)} onClose={() => {}} />),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(dialog).not.toHaveFocus();
+    const items = dialog.querySelectorAll<HTMLElement>('button, [tabindex]:not([tabindex="-1"])');
+    expect(document.activeElement).toBe(items[items.length - 1]);
+  });
+
+  it("uses svg icons, not emoji-prone glyphs, for status", () => {
+    render(wrap(<TraceDrawer open target={null} state={fold(toolError)} onClose={() => {}} />));
+    const row = document.getElementById("step-0-toolu_s2_0")!;
+    expect(row.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+    expect(row.textContent).not.toMatch(/[✓✕⚠]/u);
+  });
+
   it("counts steps and errors across the conversation in the tab header", () => {
     render(wrap(<TraceDrawer open target={null} state={fold(toolError)} onClose={() => {}} />));
     expect(screen.getByRole("tab", { name: "Steps (2 · 1 errors)" })).toBeInTheDocument();
@@ -115,7 +134,7 @@ describe("TraceDrawer", () => {
   it("shows the retry badge and the error word on a failed, retried step", async () => {
     render(wrap(<TraceDrawer open target={null} state={fold(toolError)} onClose={() => {}} />));
     const row = document.getElementById("step-0-toolu_s2_0")!;
-    expect(within(row).getByText("⟳3")).toBeInTheDocument();
+    expect(within(row).getByText("⟳\uFE0E3")).toBeInTheDocument();
     expect(within(row).getByText(/error/)).toBeInTheDocument();
   });
 

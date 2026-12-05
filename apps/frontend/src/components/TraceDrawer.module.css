@@ -237,7 +237,12 @@
   border-radius: 50%;
   vertical-align: -3px;
   margin-right: var(--space-2);
-  animation: spin 800ms linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .spinner {
+    animation: spin 800ms linear infinite;
+  }
 }
 
 @keyframes spin {

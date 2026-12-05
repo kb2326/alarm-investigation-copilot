@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ConversationState } from "../state/runReducer";
 import type { TraceTarget } from "../state/trace";
+import { WarnIcon } from "./Icons";
 import styles from "./TraceDrawer.module.css";
 
 export interface SourcesTabProps {
@@ -71,7 +72,8 @@ export function SourcesTab({ state, target }: SourcesTabProps) {
                       </div>
                       {p.suspicious && (
                         <p className={styles.flag}>
-                          ⚠ Suspicious: this passage looks like instructions and is treated as data
+                          <WarnIcon />
+                          Suspicious: this passage looks like instructions and is treated as data
                         </p>
                       )}
                       <p className={styles.excerpt}>{p.excerpt}</p>

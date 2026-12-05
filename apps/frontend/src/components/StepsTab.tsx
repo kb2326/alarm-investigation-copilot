@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { errorCount, type ConversationState, type RunState, type Step } from "../state/runReducer";
 import type { TraceTarget } from "../state/trace";
+import { CheckIcon, CrossIcon } from "./Icons";
 import { JsonBlock } from "./JsonBlock";
 import styles from "./TraceDrawer.module.css";
 
@@ -36,9 +37,19 @@ function resolveStep(state: ConversationState, target: TraceTarget | null): Hit 
 
 const rowId = (runIndex: number, callId: string) => `step-${runIndex}-${callId}`;
 
-const STATUS: Record<Step["status"], string> = {
-  ok: "✓ ok",
-  error: "✕ error",
+const STATUS: Record<Step["status"], React.ReactNode> = {
+  ok: (
+    <>
+      <CheckIcon />
+      ok
+    </>
+  ),
+  error: (
+    <>
+      <CrossIcon />
+      error
+    </>
+  ),
   running: "… running",
 };
 
@@ -75,7 +86,7 @@ function StepRow({
         )}
         {(step.attempts ?? 0) > 1 && (
           <span className={styles.badge} title={`${step.attempts} attempts`}>
-            {`⟳${step.attempts}`}
+            {`⟳︎${step.attempts}`}
           </span>
         )}
         {step.evidenceId && <span className={styles.badge}>{step.evidenceId}</span>}
@@ -166,7 +177,18 @@ function RunGroup({
             ))}
             {run.checker.map((check) => (
               <li key={`check-${check.attempt}`} className={`${styles.row} ${styles.plain}`}>
-                Checker attempt {check.attempt}: {check.passed ? "✓ passed" : "✕ failed"}
+                Checker attempt {check.attempt}:{" "}
+                {check.passed ? (
+                  <>
+                    <CheckIcon />
+                    passed
+                  </>
+                ) : (
+                  <>
+                    <CrossIcon />
+                    failed
+                  </>
+                )}
                 {check.issues.length > 0 && (
                   <ul>
                     {check.issues.map((issue, i) => (
