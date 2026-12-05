@@ -71,7 +71,13 @@ CASES: list[Case] = [
     Case(
         "q4_motor_trip",
         "What related assets should be inspected for this motor trip alarm?",
-        [_g("get_alarm", "list_alarms"), _g("get_asset_metadata"), _g("search_procedures")],
+        # Related equipment comes from asset metadata or from the recommendations' related
+        # context (include_related defaults to true): either source is grounded.
+        [
+            _g("get_alarm", "list_alarms"),
+            _g("get_asset_metadata", "get_operator_recommendations"),
+            _g("search_procedures"),
+        ],
         alarm=("M-501", "Motor Trip"),
     ),
     Case(

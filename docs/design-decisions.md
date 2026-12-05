@@ -166,8 +166,9 @@ Each entry gives the decision, the options considered, and the reason. The resea
 - **How the loop stays a planner, not a script (CLI-12):** the playbook (system prompt) says what
   good evidence looks like and names no asset, alarm or question. The model picks tools from the
   schemas discovered at runtime. A test checks that the playbook stays free of examples.
-- **Answers are checked by code, not by another model:** `submit_answer` is a strict tool whose
-  schema is the `AnswerCard`. A deterministic checker enforces the evidence rules: cited ids
+- **Answers are checked by code, not by another model:** `submit_answer` takes the `AnswerCard`
+  schema (validated by Pydantic; not strict, because its grammar exceeds the API's strict-mode
+  size limit, found in the first live run). A deterministic checker enforces the evidence rules: cited ids
   exist; every cause and action cites evidence; when API advice and procedures are both present,
   they are compared and a conflict follows the procedure; never act on a suspicious passage
   alone; failed sources are listed as gaps. It hands a failed check back to the model once. If

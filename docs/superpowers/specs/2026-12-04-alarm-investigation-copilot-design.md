@@ -590,6 +590,12 @@ Where the build differs from §7.3–7.6, the build and its tests are the refere
   the SDK's non-streaming limit; the UI streams our own run events, not tokens). The beta
   server-side refusal fallback is not used: a refusal ends the run as partial with an `error`
   event, which keeps the provider on the GA API surface.
+- **`submit_answer` is not strict:** the first live request was refused with "the compiled
+  grammar is too large" for the AnswerCard schema. Strict mode stays on `state_plan`;
+  answers are validated by Pydantic and schema errors go back to the model through the
+  checker hand-back (the same path as rule failures). A 400 from the API now carries its reason.
+- **Related equipment** must come from a tool result (asset metadata, or the related context
+  that recommendations return); the playbook forbids naming equipment no tool result lists.
 - **Evals:** `tests/live` runs real Claude on the acceptance scenario plus the six example
   questions (§4.3 table) and scores structure, not wording (`apps/backend/copilot/eval.py`). It
   is excluded from `make test` and runs only via `make test-live` (DD-09).

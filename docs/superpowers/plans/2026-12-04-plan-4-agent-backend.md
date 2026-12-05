@@ -322,7 +322,7 @@ including the corrected decision.
 
 **Files:**
 - `tests/live/test_live_eval.py`: marker `live`, skipped without `LLM_API_KEY`;
-- `copilot/eval.py`: `python -m copilot.eval` writes `docs/evidence/live-eval-<date>.md`;
+- `copilot/eval.py`: `python -m copilot.eval` writes `docs/evidence/live-eval-<date>-<model>.md`;
 - `Makefile` `test-live`; `.env.example`;
 - `docs/design-decisions.md` DD-09;
 - requirements; README; handbook; spec §7.8 refinements.

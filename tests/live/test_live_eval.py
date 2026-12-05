@@ -2,7 +2,7 @@
 the normal run (pyproject addopts) and runs only via `make test-live [Q=<case id>]`.
 
 Each case asserts structure, not wording (scoring in copilot/eval.py). The module writes
-docs/evidence/live-eval-<date>.md with the model, tool paths, tokens and estimated cost.
+docs/evidence/live-eval-<date>-<model>.md with the model, tool paths, tokens and estimated cost.
 """
 
 import asyncio
@@ -43,7 +43,7 @@ def report() -> Iterator[None]:
         model = BackendSettings().llm_model
         date = datetime.now(UTC).strftime("%Y-%m-%d")
         REPORT_DIR.mkdir(parents=True, exist_ok=True)
-        out = REPORT_DIR / f"live-eval-{date}.md"
+        out = REPORT_DIR / f"live-eval-{date}-{model}.md"
         out.write_text(render_report(RESULTS, model, date), encoding="utf-8")
         print(f"\nlive eval report: {out}")
 

@@ -56,8 +56,16 @@ class AnthropicProvider:
             msg: anthropic.types.Message = await self._client.messages.create(**params)
         except anthropic.APIStatusError as exc:
             retryable = exc.status_code == 429 or exc.status_code >= 500
+            reason = ""
+            if exc.status_code == 400 and isinstance(exc.body, dict):
+                # An invalid request is our bug; the API's reason (never a secret) says where.
+                detail = exc.body.get("error", {})
+                reason = (
+                    f" ({str(detail.get('message', ''))[:300]})" if isinstance(detail, dict) else ""
+                )
             raise LLMError(
-                f"Claude API error {exc.status_code}: {type(exc).__name__}", retryable=retryable
+                f"Claude API error {exc.status_code}: {type(exc).__name__}{reason}",
+                retryable=retryable,
             ) from None
         except anthropic.APIConnectionError as exc:
             raise LLMError(
