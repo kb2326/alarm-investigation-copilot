@@ -185,3 +185,148 @@ def test_env_example_documents_every_backend_setting() -> None:
     assert len(names) == len(BackendSettings.model_fields)
     for n in names:
         assert f"{n}=" in env_example, f".env.example misses {n}"
+
+
+class GatedProvider:
+    """A model whose first turn waits until the test releases it."""
+
+    name = "gated"
+
+    def __init__(self) -> None:
+        import asyncio
+
+        self.entered = asyncio.Event()
+        self.release = asyncio.Event()
+        self.cancelled = False
+
+    async def turn(self, system: str, messages: Any, tools: Any) -> Any:
+        import asyncio
+
+        from copilot.llm.base import LLMTurn
+
+        self.entered.set()
+        try:
+            await self.release.wait()
+        except asyncio.CancelledError:
+            self.cancelled = True
+            raise
+        return LLMTurn(
+            content=[{"type": "text", "text": "x"}], tool_uses=[], text="x", stop_reason="end_turn"
+        )
+
+
+async def test_second_message_while_answering_is_409() -> None:
+    """Review finding: a double-click on Investigate must not start two runs on one conversation."""
+    import asyncio
+
+    import httpx2
+
+    prov = GatedProvider()
+    app = create_app(
+        settings(),
+        provider=prov,
+        mcp=FakeMcp({"list_alarms": ALARMS}),  # type: ignore[arg-type]
+        retrieval=FakeRetrieval(),
+    )
+    async with httpx2.AsyncClient(
+        transport=httpx2.ASGITransport(app=app), base_url="http://t"
+    ) as c:
+        conv = (await c.post("/api/conversations")).json()["conversation_id"]
+        first = asyncio.create_task(
+            c.post(f"/api/conversations/{conv}/messages", json={"text": "a"})
+        )
+        await asyncio.wait_for(prov.entered.wait(), 5)
+        second = await c.post(f"/api/conversations/{conv}/messages", json={"text": "b"})
+        assert second.status_code == 409 and second.json()["error"]["code"] == "busy"
+        prov.release.set()
+        assert (await asyncio.wait_for(first, 10)).status_code == 200
+        third = await c.post(f"/api/conversations/{conv}/messages", json={"text": "c"})
+        assert third.status_code != 409  # released after the run
+
+
+def test_unexpected_error_still_ends_the_stream_cleanly() -> None:
+    """Review finding: an exception that is not an LLMError must end with error + run_finished."""
+
+    class Broken:
+        name = "broken"
+
+        async def turn(self, system: str, messages: Any, tools: Any) -> Any:
+            raise RuntimeError("boom")
+
+    app = create_app(
+        settings(),
+        provider=Broken(),
+        mcp=FakeMcp({"list_alarms": ALARMS}),  # type: ignore[arg-type]
+        retrieval=FakeRetrieval(),
+    )
+    with TestClient(app) as c:
+        conv = c.post("/api/conversations").json()["conversation_id"]
+        r = c.post(f"/api/conversations/{conv}/messages", json={"text": "q"})
+        again = c.post(f"/api/conversations/{conv}/messages", json={"text": "q"})
+    events = sse(r.text)
+    kinds = [k for k, _ in events]
+    assert kinds[-2:] == ["error", "run_finished"] and events[-1][1]["status"] == "failed"
+    assert "boom" not in events[-2][1]["message"]  # internals stay in the logs
+    assert again.status_code == 200  # the conversation is not stuck busy
+
+
+def message_endpoint(app: Any) -> Any:
+    from copilot.api.app import MessageIn
+    from starlette.requests import Request
+
+    route = next(
+        r
+        for r in app.routes
+        if getattr(r, "path", "") == "/api/conversations/{conversation_id}/messages"
+    )
+    scope = {"type": "http", "method": "POST", "path": "/", "headers": [], "query_string": b""}
+
+    async def call(conv: str, text: str) -> Any:
+        return await route.endpoint(conv, MessageIn(text=text), Request(scope))
+
+    return call
+
+
+async def test_busy_is_set_before_the_stream_starts() -> None:
+    """The window between the handler returning and the stream starting must already be busy."""
+    import pytest
+    from copilot.api.app import ApiError
+
+    app = create_app(
+        settings(),
+        provider=GatedProvider(),
+        mcp=FakeMcp({"list_alarms": ALARMS}),  # type: ignore[arg-type]
+        retrieval=FakeRetrieval(),
+    )
+    with TestClient(app) as c:
+        conv = c.post("/api/conversations").json()["conversation_id"]
+    call = message_endpoint(app)
+    resp = await call(conv, "a")  # not iterated yet
+    with pytest.raises(ApiError) as err:
+        await call(conv, "b")
+    assert err.value.status == 409
+    await resp.body_iterator.__anext__()  # the client starts reading
+    await resp.body_iterator.aclose()  # then goes away
+    await call(conv, "c")  # released once the first stream is closed
+
+
+async def test_client_disconnect_cancels_the_run() -> None:
+    """Review finding: a run must not keep spending model turns after the client goes away."""
+    import asyncio
+
+    prov = GatedProvider()
+    app = create_app(
+        settings(),
+        provider=prov,
+        mcp=FakeMcp({"list_alarms": ALARMS}),  # type: ignore[arg-type]
+        retrieval=FakeRetrieval(),
+    )
+    with TestClient(app) as c:
+        conv = c.post("/api/conversations").json()["conversation_id"]
+    resp = await message_endpoint(app)(conv, "q")
+    it = resp.body_iterator
+    await it.__anext__()  # run_started arrives
+    await asyncio.wait_for(prov.entered.wait(), 5)
+    await it.aclose()  # what Starlette does when the client disconnects
+    await asyncio.sleep(0.05)
+    assert prov.cancelled

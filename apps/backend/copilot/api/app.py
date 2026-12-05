@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from obs import configure_logging
 from obs.asgi import TraceMiddleware
 from pydantic import BaseModel, Field
+from starlette.background import BackgroundTask
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from toolsources.mcp_source import McpToolSource
 from toolsources.outcome import SourceUnavailable
@@ -202,29 +203,35 @@ def create_app(
             )
         agent = Agent(llm, tools_for, settings)
         queue: asyncio.Queue[str | None] = asyncio.Queue()
+        # Busy from now on, before the response starts: a double-click gets 409, not a second run.
+        busy.add(conversation_id)
 
         async def emit(event: Any) -> None:
             data = json.dumps(event.model_dump(mode="json"))
             await queue.put(f"event: {event.type}\ndata: {data}\n\n")
 
         async def run() -> None:
-            busy.add(conversation_id)
             try:
                 await agent.run(conv, body.text, emit, alarm_id=body.alarm_id, client_id="gui")
             finally:
-                busy.discard(conversation_id)
                 await queue.put(None)
 
         async def stream() -> AsyncIterator[str]:
             task = asyncio.create_task(run())
-            while (item := await queue.get()) is not None:
-                yield item
-            await task
+            try:
+                while (item := await queue.get()) is not None:
+                    yield item
+                await task
+            finally:
+                # Client gone (or done): stop the run so it spends no more model turns.
+                task.cancel()
+                busy.discard(conversation_id)
 
         return StreamingResponse(
             stream(),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+            background=BackgroundTask(busy.discard, conversation_id),  # if never iterated
         )
 
     return app

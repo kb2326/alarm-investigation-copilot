@@ -331,6 +331,31 @@ async def test_partial_failure_lists_gap_and_blocks_complete() -> None:
     assert isinstance(fin, RunFinished) and fin.status == "partial"
 
 
+async def test_outage_hidden_twice_ships_partial_with_the_gap() -> None:
+    """Review finding: the model claims complete with no gaps twice; the shipped card must not."""
+    down = ToolOutcome(status="error", text="Alarm API unavailable after 3 attempts", attempts=3)
+    mcp = FakeMcp({"search_assets": ASSETS, "correlate_alarms": down})
+    claims = answer(
+        likely_causes=[{"cause": "c", "confidence": "low", "evidence": ["E1"]}],
+        recommended_actions=[],
+    )
+    a, _ = agent(
+        [
+            ScriptedTurn(
+                tool_calls=[("list_alarms", {"asset_id": "BFP-101"}), ("correlate_alarms", {})]
+            ),
+            ScriptedTurn(tool_calls=[("submit_answer", claims)]),
+            ScriptedTurn(tool_calls=[("submit_answer", claims)]),
+        ],
+        mcp=mcp,
+    )
+    events, _ = await run(a)
+    ans = next(e for e in events if isinstance(e, Answer))
+    assert ans.card.status == "partial"
+    assert any("correlate_alarms" in g for g in ans.card.gaps)
+    assert isinstance(events[-1], RunFinished) and events[-1].status == "partial"
+
+
 async def test_mcp_down_at_discovery_is_degraded_and_must_be_a_gap() -> None:
     claims = answer(likely_causes=[], recommended_actions=[], status="partial", gaps=[])
     ok = {**claims, "gaps": ["mcp_server unavailable: no alarm data"]}
@@ -572,3 +597,115 @@ async def test_plan_event_emitted() -> None:
     events, _ = await run(a)
     plan = next(e for e in events if isinstance(e, Plan))
     assert plan.intent == "Investigate" and plan.steps == ["resolve", "alarms"]
+
+
+async def test_tool_calls_beyond_the_budget_are_refused_not_run() -> None:
+    """Review finding: one turn's parallel batch must not overshoot AGENT_MAX_TOOL_CALLS."""
+    a, mcp = agent(
+        [
+            ScriptedTurn(tool_calls=[("list_alarms", {"n": i}) for i in range(3)]),
+            ScriptedTurn(tool_calls=[("list_alarms", {"n": 9})]),  # after the limit: refused
+            ScriptedTurn(tool_calls=[("submit_answer", answer(status="partial", gaps=["limit"]))]),
+        ],
+        agent_max_tool_calls=2,
+    )
+    events, _ = await run(a)
+    assert len([c for c in mcp.calls if c[0] == "list_alarms"]) == 2
+    assert isinstance(events[-1], RunFinished)
+
+
+async def test_slow_model_turn_is_cut_at_the_deadline(monkeypatch: Any) -> None:
+    """Review finding: the deadline must hold inside a turn, not only between turns."""
+    import asyncio
+
+    import copilot.agent.loop as loop_mod
+
+    monkeypatch.setattr(loop_mod, "FINAL_GRACE_S", 0.1)
+
+    class Slow:
+        name = "slow"
+
+        async def turn(self, system: str, messages: Any, tools: Any) -> Any:
+            await asyncio.sleep(10)
+
+    a, _ = agent([], agent_deadline_s=0.2)
+    a.provider = Slow()  # type: ignore[assignment]
+    started = asyncio.get_running_loop().time()
+    events, _ = await run(a)
+    assert asyncio.get_running_loop().time() - started < 2
+    assert any(isinstance(e, ErrorEvent) and "deadline" in e.message for e in events)
+    assert isinstance(events[-1], RunFinished) and events[-1].status == "partial"
+
+
+async def test_slow_tools_are_cut_at_the_deadline(monkeypatch: Any) -> None:
+    import asyncio
+
+    import copilot.agent.loop as loop_mod
+
+    monkeypatch.setattr(loop_mod, "FINAL_GRACE_S", 0.1)
+    a, _ = agent(
+        [ScriptedTurn(tool_calls=[("list_alarms", {})])],
+        mcp=FakeMcp({"search_assets": ASSETS}, delay_s=10),
+        agent_deadline_s=0.2,
+    )
+    started = asyncio.get_running_loop().time()
+    events, _ = await run(a)
+    assert asyncio.get_running_loop().time() - started < 2
+    assert isinstance(events[-1], RunFinished) and events[-1].status == "partial"
+
+
+async def test_second_submit_in_one_turn_gets_a_result() -> None:
+    """Review finding: every tool_use needs a tool_result, or the next model request is invalid."""
+    bad = answer(likely_causes=[{"cause": "c", "confidence": "high", "evidence": ["E9"]}])
+    a, _ = agent(
+        [
+            ScriptedTurn(tool_calls=[("submit_answer", bad), ("submit_answer", bad)]),
+            ScriptedTurn(
+                tool_calls=[
+                    (
+                        "submit_answer",
+                        answer(
+                            recommended_actions=[],
+                            likely_causes=[],
+                            status="partial",
+                            gaps=["none"],
+                        ),
+                    )
+                ]
+            ),
+        ]
+    )
+    await run(a)
+    sent = a.provider.received[-1]["messages"]  # type: ignore[attr-defined]
+    results = [
+        b
+        for m in sent
+        if m["role"] == "user" and isinstance(m["content"], list)
+        for b in m["content"]
+        if b.get("type") == "tool_result"
+    ]
+    uses = [
+        b
+        for m in sent
+        if m["role"] == "assistant"
+        for b in m["content"]
+        if b.get("type") == "tool_use"
+    ]
+    assert {r["tool_use_id"] for r in results} == {u["id"] for u in uses}
+
+
+async def test_answer_after_the_limit_is_the_last_try() -> None:
+    """Review finding: a post-limit answer that fails its first check was discarded entirely."""
+    flawed = answer(status="complete")  # cites E2, which is fine; but no gaps for the limit
+    flawed["likely_causes"].append({"cause": "invented", "confidence": "low", "evidence": ["E9"]})
+    a, _ = agent(
+        [
+            ScriptedTurn(tool_calls=[("list_alarms", {}), ("list_alarms", {"x": 1})]),
+            ScriptedTurn(tool_calls=[("submit_answer", flawed)]),
+        ],
+        agent_max_tool_calls=2,
+    )
+    events, _ = await run(a)
+    ans = next(e for e in events if isinstance(e, Answer))
+    assert [c.cause for c in ans.card.likely_causes] == ["fouled strainer"]  # sanitized, kept
+    assert ans.card.status == "partial"

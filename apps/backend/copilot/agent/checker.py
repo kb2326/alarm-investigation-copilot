@@ -98,12 +98,15 @@ def check(card: AnswerCard, ledger: Ledger, facts: RunFacts) -> list[str]:
     return issues
 
 
-def sanitize(card: AnswerCard, ledger: Ledger) -> tuple[AnswerCard, list[str]]:
-    """Remove everything that breaks the evidence rules, for an answer that failed the checks
-    twice: causes, consequence, actions and comparisons citing ids that were never retrieved, and
-    actions resting only on suspicious passages. Security rules fail closed: such items are never
-    shown, only reported. Returns the cleaned card (status partial if anything was removed) and
-    a note per removed item."""
+def sanitize(
+    card: AnswerCard, ledger: Ledger, facts: RunFacts | None = None
+) -> tuple[AnswerCard, list[str]]:
+    """Fix an answer that failed the checks twice, so it can be shown safely. Removes causes,
+    consequence, actions and comparisons citing ids that were never retrieved, and actions resting
+    only on suspicious passages (security rules fail closed: such items are reported, never
+    shown). Adds every failed tool missing from `gaps`. A card that failed twice is never
+    `complete`: its status becomes `partial` (a clarification question keeps its status).
+    Returns the cleaned card and a note per change."""
     suspicious = ledger.suspicious_ids()
     removed: list[str] = []
 
@@ -134,15 +137,23 @@ def sanitize(card: AnswerCard, ledger: Ledger) -> tuple[AnswerCard, list[str]]:
     if consequence is not None and not known(consequence.evidence):
         removed.append("removed consequence: cites evidence that was never retrieved")
         consequence = None
-    if not removed:
-        return card, []
+    gaps = list(card.gaps)
+    gaps_text = " ".join(gaps).lower()
+    for tool in dict.fromkeys(facts.failed_tools if facts else []):
+        if tool.lower() not in gaps_text:
+            gaps.append(f"{tool} failed or was unavailable")
+            removed.append(f"added gap: {tool} failed")
+    status = card.status if card.status == "needs_clarification" else "partial"
+    if status != card.status:
+        removed.append(f"status lowered from {card.status} to partial")
     clean = card.model_copy(
         update={
             "likely_causes": causes,
             "recommended_actions": actions,
             "consistency": rows,
             "consequence": consequence,
-            "status": "partial",
+            "gaps": gaps,
+            "status": status,
         }
     )
     return clean, removed

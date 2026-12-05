@@ -58,6 +58,11 @@ LIMIT_NUDGE = (
     "what is missing in gaps."
 )
 SUBMIT_NUDGE = "Finish by calling submit_answer with your structured answer."
+LIMIT_REFUSED = "Not run: the tool-call or time limit is reached. Call submit_answer now."
+ONE_ANSWER = "Only one submit_answer per turn is read; this one was ignored."
+# Seconds allowed past AGENT_DEADLINE_S for the final model turn, so a run that hits the
+# deadline can still submit what it has. Hard cap on a run: deadline + grace (+ one tool batch).
+FINAL_GRACE_S = 30.0
 CHECK_FAILED = "The answer did not pass the checks. Fix these and call submit_answer again:\n- "
 
 
@@ -135,17 +140,27 @@ class Agent:
             request_id=run.run_id, trace_id=run.trace_id, conversation_id=conv.id
         ):
             await run.emit(RunStarted, conversation_id=conv.id, question=question)
-            registry, degraded = await self._tools(ctx)
-            await run.emit(
-                ToolsDiscovered,
-                tools=[
-                    ToolBrief(name=n, source=registry.get(n).source)  # type: ignore[union-attr]
-                    for n in registry.names
-                ],
-                degraded=degraded is not None,
-                message=degraded,
-            )
-            return await self._loop(run, ctx, registry, degraded, question)
+            try:
+                registry, degraded = await self._tools(ctx)
+                await run.emit(
+                    ToolsDiscovered,
+                    tools=[
+                        ToolBrief(name=n, source=registry.get(n).source)  # type: ignore[union-attr]
+                        for n in registry.names
+                    ],
+                    degraded=degraded is not None,
+                    message=degraded,
+                )
+                return await self._loop(run, ctx, registry, degraded, question)
+            except Exception:
+                # A bug or an unexpected library error must still end the stream cleanly; the
+                # details go to the logs, not to the user (they may hold internals).
+                log.exception("run_crashed", **run.ids())
+                await run.emit(
+                    ErrorEvent, message="internal error: the run was stopped", retryable=True
+                )
+                await run.emit(RunFinished, status="failed", duration_ms=run.elapsed_ms())
+                return None
 
     async def _loop(
         self, run: _Run, ctx: RunContext, registry: Registry, degraded: str | None, question: str
@@ -166,12 +181,16 @@ class Agent:
                 limit_hit = self._limit(run, turn_no)
                 if limit_hit is not None:
                     messages.append({"role": "user", "content": LIMIT_NUDGE})
-            elif turn_no > s.agent_max_turns + 1 or limit_hit == "final":
+            elif limit_hit == "final":
                 return await self._finish_partial(
                     run, question, f"limit reached ({limit_hit})", degraded
                 )
             turn_no += 1
-            turn = await self._model_turn(run, system, messages, tools, turn_no)
+            try:
+                async with asyncio.timeout(max(self._remaining(run), 0.0) + FINAL_GRACE_S):
+                    turn = await self._model_turn(run, system, messages, tools, turn_no)
+            except TimeoutError:
+                return await self._deadline(run, question, degraded, "waiting for the model")
             if turn is None:  # LLM error: already reported
                 return await self._finish_partial(
                     run, question, "the model request failed", degraded, status="failed"
@@ -198,22 +217,34 @@ class Agent:
                 nudges += 1
                 messages.append({"role": "user", "content": SUBMIT_NUDGE})
                 continue
-            answer_use = next((u for u in turn.tool_uses if u.name == "submit_answer"), None)
+            submits = [u for u in turn.tool_uses if u.name == "submit_answer"]
+            answer_use = submits[0] if submits else None
             others = [u for u in turn.tool_uses if u.name != "submit_answer"]
-            results = await asyncio.gather(*(self._call(run, ctx, registry, u) for u in others))
+            room = 0 if limit_hit else max(s.agent_max_tool_calls - run.tool_calls, 0)
+            allowed, refused = others[:room], others[room:]
+            try:
+                async with asyncio.timeout(max(self._remaining(run), 1.0)):
+                    results = await asyncio.gather(
+                        *(self._call(run, ctx, registry, u) for u in allowed)
+                    )
+            except TimeoutError:
+                return await self._deadline(run, question, degraded, "waiting for tools")
             blocks = list(results)
+            blocks += [self._result_block(u.id, LIMIT_REFUSED, is_error=True) for u in refused]
+            blocks += [self._result_block(u.id, ONE_ANSWER, is_error=True) for u in submits[1:]]
             if answer_use is not None:
                 checker_attempts += 1
                 card, issues = self._parse_and_check(answer_use, run, degraded)
                 await run.emit(
                     CheckerResult, passed=not issues, issues=issues, attempt=checker_attempts
                 )
-                last_try = checker_attempts >= MAX_CHECKER_ATTEMPTS
+                # After a limit there is no further turn, so this answer is the last try.
+                last_try = checker_attempts >= MAX_CHECKER_ATTEMPTS or limit_hit is not None
                 if card is not None and not issues:
                     return await self._finish(run, question, card, [])
                 if card is not None and last_try:
                     # Fail closed: drop what breaks the evidence rules before anything is shown.
-                    clean, removed = sanitize(card, run.conv.ledger)
+                    clean, removed = sanitize(card, run.conv.ledger, run.facts(degraded))
                     return await self._finish(run, question, clean, issues + removed)
                 blocks.append(
                     self._result_block(
@@ -230,6 +261,18 @@ class Agent:
             messages.append({"role": "user", "content": blocks})
             if limit_hit is not None:
                 limit_hit = "final"
+
+    def _remaining(self, run: _Run) -> float:
+        return self._settings.agent_deadline_s - (time.perf_counter() - run.started)
+
+    async def _deadline(
+        self, run: _Run, question: str, degraded: str | None, where: str
+    ) -> AnswerEnvelope | None:
+        limit = f"{self._settings.agent_deadline_s:g} s"
+        await run.emit(
+            ErrorEvent, message=f"deadline reached ({limit}) while {where}", retryable=True
+        )
+        return await self._finish_partial(run, question, f"deadline reached ({limit})", degraded)
 
     def _limit(self, run: _Run, turn_no: int) -> str | None:
         s = self._settings

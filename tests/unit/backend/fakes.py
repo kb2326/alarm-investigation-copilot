@@ -1,5 +1,6 @@
 """Fakes for backend unit tests: an MCP source and a retrieval client that record calls."""
 
+import asyncio
 from typing import Any
 
 from toolsources.outcome import SourceUnavailable, ToolDef, ToolOutcome
@@ -22,9 +23,15 @@ def tool_def(name: str, read_only: bool = True, schema: dict[str, Any] | None = 
 
 
 class FakeMcp:
-    def __init__(self, results: dict[str, ToolOutcome] | None = None, down: bool = False) -> None:
+    def __init__(
+        self,
+        results: dict[str, ToolOutcome] | None = None,
+        down: bool = False,
+        delay_s: float = 0.0,
+    ) -> None:
         self.results = results or {}
         self.down = down
+        self.delay_s = delay_s
         self.calls: list[tuple[str, dict[str, Any], dict[str, str]]] = []
 
     async def discover(self) -> list[ToolDef]:
@@ -38,6 +45,8 @@ class FakeMcp:
 
     async def call(self, name: str, args: dict[str, Any], meta: dict[str, str]) -> ToolOutcome:
         self.calls.append((name, args, meta))
+        if self.delay_s:
+            await asyncio.sleep(self.delay_s)
         if self.down:
             raise SourceUnavailable("MCP server at http://x/mcp unavailable: ConnectError")
         return self.results.get(name, ToolOutcome(status="ok", text="{}", structured={}))

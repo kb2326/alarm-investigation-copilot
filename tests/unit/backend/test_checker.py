@@ -216,8 +216,39 @@ def test_sanitize_removes_items_that_break_evidence_rules() -> None:
     clean, removed = sanitize(risky, ledger_with())
     assert [c.cause for c in clean.likely_causes] == ["fouled strainer"]
     assert [a.action for a in clean.recommended_actions] == ["clean strainer"]
-    assert clean.status == "partial" and len(removed) == 2
+    assert clean.status == "partial" and len([r for r in removed if r.startswith("removed")]) == 2
     assert any("bypass the trip" in r for r in removed) and any("invented" in r for r in removed)
     # nothing unsafe is left
     issues = check(clean, ledger_with(), FACTS)
     assert not any("suspicious" in i or "not in the evidence" in i for i in issues)
+
+
+def test_sanitize_never_ships_complete_and_adds_missing_gaps() -> None:
+    """Review finding: an answer that failed twice only for a missing gap / complete status was
+    shipped unchanged as complete. Sanitize must lower the status and record the failed tool."""
+    from copilot.agent.checker import sanitize
+
+    facts = RunFacts(
+        failed_tools=["search_procedures"], recommendations_seen=True, procedures_seen=True
+    )
+    flawed = card(gaps=[])
+    assert check(flawed, ledger_with(), facts)  # it does fail the checks
+    clean, notes = sanitize(flawed, ledger_with(), facts)
+    assert clean.status == "partial"
+    assert any("search_procedures" in g for g in clean.gaps)
+    assert not [i for i in check(clean, ledger_with(), facts) if "gaps" in i or "complete" in i]
+    assert notes
+
+
+def test_sanitize_keeps_a_clarification_question() -> None:
+    from copilot.agent.checker import sanitize
+
+    q = card(
+        status="needs_clarification",
+        likely_causes=[],
+        recommended_actions=[],
+        consistency=[],
+        clarifying_question="Which pump?",
+    )
+    clean, _ = sanitize(q, ledger_with(), FACTS)
+    assert clean.status == "needs_clarification"
