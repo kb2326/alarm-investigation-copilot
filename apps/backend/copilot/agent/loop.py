@@ -261,6 +261,8 @@ class Agent:
             latency_ms=turn.latency_ms,
             input_tokens=turn.input_tokens,
             output_tokens=turn.output_tokens,
+            cache_read_tokens=turn.cache_read_tokens,
+            cache_write_tokens=turn.cache_write_tokens,
             stop_reason=turn.stop_reason,
         )
         log.info(
@@ -272,6 +274,7 @@ class Agent:
             llm_input_tokens=turn.input_tokens,
             llm_output_tokens=turn.output_tokens,
             llm_cache_read_tokens=turn.cache_read_tokens,
+            llm_cache_write_tokens=turn.cache_write_tokens,
             stop_reason=turn.stop_reason,
         )
         return turn

@@ -51,7 +51,7 @@ dev = [
 testpaths = ["tests", "rag/tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
-addopts = "-ra"
+addopts = "-ra -m 'not live'"  # live evals spend API money: run them only via `make test-live`
 filterwarnings = [
     # huggingface_hub on Windows without symlink rights: caching still works.
     "ignore:.*cache-system uses symlinks.*:UserWarning",

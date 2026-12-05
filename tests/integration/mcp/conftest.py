@@ -4,6 +4,7 @@ import socket
 import threading
 import time
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 
 import httpx2
@@ -92,9 +93,11 @@ def mcp_client(mcp_settings: Settings) -> McpCalls:
 SIM_TOKEN = "sim-secret-token-123"
 
 
-def e2e_stack(sim_faults: str = "") -> Iterator[tuple[str, Settings]]:
+def e2e_stack(
+    sim_faults: str = "", sim_now: datetime = FIXED_NOW
+) -> Iterator[tuple[str, Settings]]:
     """Simulator and MCP server, each in uvicorn on a free port; yields (mcp_url, mcp_settings)."""
-    sim = create_sim_app(SimSettings(sim_now=FIXED_NOW, api_token=SIM_TOKEN, faults=sim_faults))
+    sim = create_sim_app(SimSettings(sim_now=sim_now, api_token=SIM_TOKEN, faults=sim_faults))
     for sim_base in serve(sim, health="/health"):
         settings = Settings(  # type: ignore[call-arg]
             mcp_server_token=MCP_TOKEN,
