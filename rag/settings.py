@@ -11,7 +11,9 @@ def _env(name: str, env: str) -> AliasChoices:
 
 
 class RagSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
 
     docs_dir: Path = Field(Path("rag/documents"), validation_alias=_env("docs_dir", "RAG_DOCS_DIR"))
     index_dir: Path = Field(

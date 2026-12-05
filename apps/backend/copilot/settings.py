@@ -11,7 +11,9 @@ def _env(name: str, env: str) -> AliasChoices:
 
 
 class BackendSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", populate_by_name=True, env_ignore_empty=True
+    )
 
     llm_provider: Literal["anthropic", "scripted"] = Field(
         "anthropic", validation_alias=_env("llm_provider", "LLM_PROVIDER")
