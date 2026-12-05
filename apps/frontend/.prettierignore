@@ -4,3 +4,4 @@ test-results
 playwright-report
 package-lock.json
 src/api/contracts.schema.json
+src/test/fixtures
