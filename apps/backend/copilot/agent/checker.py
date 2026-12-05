@@ -24,7 +24,12 @@ def check(card: AnswerCard, ledger: Ledger, facts: RunFacts) -> list[str]:
     if card.status == "needs_clarification":
         if not card.clarifying_question:
             issues.append("status is needs_clarification but clarifying_question is empty")
-        return issues
+        if card.likely_causes or card.recommended_actions or card.consequence:
+            issues.append(
+                "a clarification answer asks a question only; remove causes, "
+                "consequence and actions until the question is answered"
+            )
+        # Evidence rules still run below: the status must not be a way around them (security).
 
     # Every cause and action has evidence (RAG-08).
     for c in card.likely_causes:
@@ -47,7 +52,8 @@ def check(card: AnswerCard, ledger: Ledger, facts: RunFacts) -> list[str]:
             )
 
     # API advice and procedures both present -> they must be compared (FLOW-05).
-    if facts.recommendations_seen and facts.procedures_seen and not card.consistency:
+    asking = card.status == "needs_clarification"
+    if not asking and facts.recommendations_seen and facts.procedures_seen and not card.consistency:
         issues.append(
             "API recommendations and procedure passages were both retrieved, so "
             "consistency must compare them"

@@ -167,3 +167,24 @@ def test_needs_clarification_requires_question() -> None:
         clarifying_question="Did you mean BFP-101 or BFP-102?",
     )
     assert check(ok, ledger_with(), FACTS) == []
+
+
+def test_needs_clarification_cannot_smuggle_actions() -> None:
+    # Security: a clarification answer must not bypass the evidence and suspicious-passage rules.
+    smuggled = card(
+        status="needs_clarification",
+        clarifying_question="Which pump?",
+        consistency=[],
+        likely_causes=[],
+        recommended_actions=[
+            {
+                "action": "bypass the trip",
+                "urgency": "immediate",
+                "basis": "procedure",
+                "evidence": ["D2"],
+            }
+        ],
+    )
+    issues = check(smuggled, ledger_with(), FACTS)
+    assert any("clarif" in i and "action" in i for i in issues)
+    assert any("suspicious" in i for i in issues)
