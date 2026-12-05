@@ -13,6 +13,7 @@ members = [
     "apps/alarm-api-simulator",
     "connectors/obs",
     "connectors/contracts",
+    "connectors/toolsources",
     "mcp-servers/alarm-management",
     "rag",
 ]
@@ -22,6 +23,7 @@ alarm-api-simulator = { workspace = true }
 alarm-mcp = { workspace = true }
 alarm-rag = { workspace = true }
 contracts = { workspace = true }
+toolsources = { workspace = true }
 obs = { workspace = true }
 
 [dependency-groups]
@@ -30,6 +32,7 @@ dev = [
     "alarm-mcp",
     "alarm-rag",
     "contracts",
+    "toolsources",
     "obs",
     "pytest>=9.2",
     "pytest-cov>=7.1",
@@ -77,12 +80,14 @@ mypy_path = [
     "apps/alarm-api-simulator",
     "connectors/obs",
     "connectors/contracts",
+    "connectors/toolsources",
     "mcp-servers/alarm-management",
 ]
 files = [
     "apps/alarm-api-simulator/alarm_api_simulator",
     "connectors/obs/obs",
     "connectors/contracts/contracts",
+    "connectors/toolsources/toolsources",
     "mcp-servers/alarm-management/alarm_mcp",
     "rag",
 ]
