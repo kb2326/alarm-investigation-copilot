@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ConversationState } from "../state/runReducer";
 import { AnswerCard } from "./AnswerCard";
-import { announcement, RunProgress, type TraceTarget } from "./RunProgress";
+import type { TraceTarget } from "../state/trace";
+import { announcement, RunProgress } from "./RunProgress";
 import styles from "./Conversation.module.css";
 
 export interface ConversationProps {
@@ -23,6 +24,14 @@ export function Conversation({
 }: ConversationProps) {
   const [text, setText] = useState("");
   const lastRun = state.runs[state.runs.length - 1];
+  const inputRef = useRef<HTMLInputElement>(null);
+  const needsClarification = lastRun?.answer?.card.status === "needs_clarification";
+  const lastRunId = lastRun?.runId;
+
+  // A clarifying question is answered in the composer, so move focus there.
+  useEffect(() => {
+    if (needsClarification) inputRef.current?.focus();
+  }, [needsClarification, lastRunId]);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -52,7 +61,12 @@ export function Conversation({
             {run.status === "running" ? (
               <RunProgress run={run} onOpenTrace={onOpenTrace} announce={false} />
             ) : (
-              <AnswerCard run={run} runIndex={index} onOpenTrace={onOpenTrace} />
+              <AnswerCard
+                run={run}
+                runIndex={index}
+                conversation={state}
+                onOpenTrace={onOpenTrace}
+              />
             )}
             {run.status !== "running" && run.error && (
               <div className={styles.error} role="alert">
@@ -71,6 +85,7 @@ export function Conversation({
         </label>
         <input
           id="composer-input"
+          ref={inputRef}
           className={styles.input}
           value={text}
           disabled={busy}

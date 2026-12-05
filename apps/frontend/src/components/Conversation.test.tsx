@@ -18,6 +18,28 @@ function run(overrides: Partial<RunState> = {}): RunState {
   };
 }
 
+function answerWith(card: Partial<Answer["card"]>): Answer {
+  return {
+    card: {
+      status: "complete",
+      question: "q",
+      asset: null,
+      what_we_saw: "Strainer fouling seen",
+      alarm_summary: null,
+      likely_causes: [],
+      consequence: null,
+      recommended_actions: [],
+      consistency: [],
+      procedures: [],
+      gaps: [],
+      clarifying_question: null,
+      ...card,
+    },
+    citations: [],
+    checker_warnings: [],
+  } as unknown as Answer;
+}
+
 function setup(state: ConversationState, busy = false) {
   const handlers = {
     onSend: vi.fn(),
@@ -45,14 +67,13 @@ describe("Conversation", () => {
   });
 
   it("shows the answer instead of progress when the run is done", () => {
-    const answer = { card: { what_we_saw: "Strainer fouling seen" } } as unknown as Answer;
-    setup({ runs: [run({ status: "complete", answer })] });
+    setup({ runs: [run({ status: "complete", answer: answerWith({}) })] });
     expect(screen.getByText("Strainer fouling seen")).toBeInTheDocument();
     expect(screen.queryByRole("progressbar")).toBeNull();
   });
 
   it("announces Answer ready in a persistent live region", () => {
-    const answer = { card: { what_we_saw: "x" } } as unknown as Answer;
+    const answer = answerWith({});
     const { container } = render(
       <Conversation
         state={{ runs: [run({ status: "complete", answer })] }}
@@ -65,6 +86,16 @@ describe("Conversation", () => {
     );
     expect(container.querySelectorAll("[aria-live='polite']")).toHaveLength(1);
     expect(container.querySelector("[aria-live='polite']")).toHaveTextContent("Answer ready");
+  });
+
+  it("focuses the composer when the answer needs clarification", () => {
+    const answer = answerWith({
+      status: "needs_clarification",
+      clarifying_question: "Which pump do you mean?",
+    });
+    setup({ runs: [run({ status: "complete", answer })] });
+    expect(screen.getByText("Which pump do you mean?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Ask a follow-up")).toHaveFocus();
   });
 
   it("shows the error with Retry that re-sends", async () => {

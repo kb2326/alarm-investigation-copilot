@@ -1,13 +1,7 @@
 import { useState } from "react";
 import { errorCount, progressText, type RunState } from "../state/runReducer";
+import type { TraceTarget } from "../state/trace";
 import styles from "./RunProgress.module.css";
-
-/** An opaque pointer into the trace drawer; the drawer (Task 9) decides what it means. */
-export interface TraceTarget {
-  tab?: string;
-  runIndex?: number;
-  key?: string;
-}
 
 /** What a screen reader hears: the run starting and the answer arriving, nothing between. */
 export function announcement(run: RunState | undefined): string {
