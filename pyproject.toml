@@ -12,6 +12,7 @@ package = false
 members = [
     "apps/alarm-api-simulator",
     "connectors/obs",
+    "connectors/contracts",
     "mcp-servers/alarm-management",
     "rag",
 ]
@@ -20,6 +21,7 @@ members = [
 alarm-api-simulator = { workspace = true }
 alarm-mcp = { workspace = true }
 alarm-rag = { workspace = true }
+contracts = { workspace = true }
 obs = { workspace = true }
 
 [dependency-groups]
@@ -27,6 +29,7 @@ dev = [
     "alarm-api-simulator",
     "alarm-mcp",
     "alarm-rag",
+    "contracts",
     "obs",
     "pytest>=9.2",
     "pytest-cov>=7.1",
@@ -70,10 +73,16 @@ python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
 exclude = ["rag/tests/"]
-mypy_path = ["apps/alarm-api-simulator", "connectors/obs", "mcp-servers/alarm-management"]
+mypy_path = [
+    "apps/alarm-api-simulator",
+    "connectors/obs",
+    "connectors/contracts",
+    "mcp-servers/alarm-management",
+]
 files = [
     "apps/alarm-api-simulator/alarm_api_simulator",
     "connectors/obs/obs",
+    "connectors/contracts/contracts",
     "mcp-servers/alarm-management/alarm_mcp",
     "rag",
 ]
