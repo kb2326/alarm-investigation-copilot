@@ -58,6 +58,13 @@ describe("REST client", () => {
     await expect(getAlarms()).rejects.toMatchObject({ status: 0, code: "network" });
   });
 
+  it("a 2xx with a non-JSON body is bad_response", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("<html>", { status: 200 })));
+    await expect(getTools()).rejects.toMatchObject({ status: 200, code: "bad_response" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 201 })));
+    await expect(createConversation()).rejects.toMatchObject({ status: 201, code: "bad_response" });
+  });
+
   it("uses apiBaseUrl prefix", async () => {
     window.__APP_CONFIG__ = { apiBaseUrl: "http://api.test/" };
     const fetchMock = vi
@@ -100,6 +107,21 @@ describe("streamMessage", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(envelope(409, "busy")));
     const gen = streamMessage("c1", { text: "hi" }, new AbortController().signal);
     await expect(gen.next()).rejects.toMatchObject({ status: 409, code: "busy" });
+  });
+
+  it("a mid-stream read failure is ApiError network", async () => {
+    const body = new ReadableStream<Uint8Array>({
+      start(c) {
+        c.enqueue(enc.encode(frames[0] ?? ""));
+      },
+      pull() {
+        throw new TypeError("connection reset");
+      },
+    });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(body)));
+    const gen = streamMessage("c1", { text: "hi" }, new AbortController().signal);
+    expect((await gen.next()).value).toMatchObject({ type: "run_started" });
+    await expect(gen.next()).rejects.toMatchObject({ status: 0, code: "network" });
   });
 
   it("propagates AbortError when aborted mid-stream", async () => {

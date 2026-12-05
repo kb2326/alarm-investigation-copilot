@@ -55,8 +55,16 @@ async function send(path: string, init?: RequestInit): Promise<Response> {
   throw new ApiError(response.status, code, message, traceId);
 }
 
+async function readJson<T>(response: Response): Promise<T> {
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw new ApiError(response.status, "bad_response", "response body is not valid JSON");
+  }
+}
+
 async function getJson<T>(path: string): Promise<T> {
-  return (await (await send(path)).json()) as T;
+  return readJson<T>(await send(path));
 }
 
 export const getHealth = (): Promise<Health> => getJson<Health>("/api/health");
@@ -65,12 +73,12 @@ export const getAlarms = (): Promise<AlarmListOut> => getJson<AlarmListOut>("/ap
 
 export async function createConversation(): Promise<string> {
   const response = await send("/api/conversations", { method: "POST" });
-  return ((await response.json()) as { conversation_id: string }).conversation_id;
+  return (await readJson<{ conversation_id: string }>(response)).conversation_id;
 }
 
 /**
  * POST a message and yield the run events as they arrive. Throws ApiError on a non-2xx status
- * before any event. Frames whose data is not valid JSON are skipped. Aborting `signal` ends
+ * before any event. Frames whose data is not valid JSON are skipped. A read failure other than an abort throws ApiError(0, "network"). Aborting `signal` ends
  * the stream by throwing the signal's AbortError to the caller.
  */
 export async function* streamMessage(
@@ -91,10 +99,21 @@ export async function* streamMessage(
   const decoder = new TextDecoder();
   async function* texts(): AsyncGenerator<string> {
     for (;;) {
-      const { done, value } = await reader.read();
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (cause) {
+        signal.throwIfAborted();
+        const message = cause instanceof Error ? cause.message : "connection lost";
+        throw new ApiError(0, "network", message);
+      }
       signal.throwIfAborted();
-      if (done) return;
-      yield decoder.decode(value, { stream: true });
+      if (chunk.done) {
+        const rest = decoder.decode();
+        if (rest) yield rest;
+        return;
+      }
+      yield decoder.decode(chunk.value, { stream: true });
     }
   }
   try {
