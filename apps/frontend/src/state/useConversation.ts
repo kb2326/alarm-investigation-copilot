@@ -34,7 +34,7 @@ export interface UseConversation {
 
 /**
  * Owns one conversation: the run state, the stream, the abort controller. One run at a time;
- * starting a new investigation or resetting aborts a stream still in flight.
+ * send, investigate and retry are ignored while a run is in flight; resetting aborts it.
  */
 export function useConversation(): UseConversation {
   const [state, dispatch] = useReducer(conversationReducer, initial);
@@ -51,7 +51,9 @@ export function useConversation(): UseConversation {
   );
 
   const start = useCallback(async (message: Sent, fresh: boolean) => {
-    controllerRef.current?.abort();
+    // One run at a time (spec 9): a call while a run is in flight, or its conversation is
+    // still being created, is a no-op. Only reset() aborts.
+    if (controllerRef.current) return;
     const controller = new AbortController();
     controllerRef.current = controller;
     last.current = message;
@@ -63,12 +65,17 @@ export function useConversation(): UseConversation {
     dispatch({ type: "user_message", question: message.text });
     setBusy(true);
     try {
-      conversationId.current ??= await createConversation();
+      if (!conversationId.current) {
+        const id = await createConversation();
+        if (controller.signal.aborted) return;
+        conversationId.current = id;
+      }
       const body = { text: message.text, alarm_id: message.alarmId };
       for await (const event of streamMessage(conversationId.current, body, controller.signal)) {
         if (controller.signal.aborted) return;
         dispatch({ type: "event", event });
       }
+      if (controller.signal.aborted) return;
       dispatch({ type: "stream_closed" });
     } catch (error) {
       if (controller.signal.aborted) return;

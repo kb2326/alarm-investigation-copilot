@@ -155,4 +155,51 @@ describe("useConversation", () => {
     expect(result.current.state.runs).toHaveLength(0);
     expect(result.current.busy).toBe(false);
   });
+
+  it("ignores send and investigate while a run is in flight (one run only)", async () => {
+    const spy = vi.spyOn(client, "streamMessage").mockImplementation(async function* () {
+      yield happyEvents[0]!;
+      await new Promise(() => {});
+    });
+    const { result } = renderHook(() => useConversation());
+    act(() => {
+      void result.current.investigate(makeAlarm());
+      void result.current.investigate(makeAlarm());
+      void result.current.send("again");
+    });
+    await waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(client.createConversation).toHaveBeenCalledTimes(1);
+    expect(result.current.state.runs).toHaveLength(1);
+  });
+
+  it("does not resurrect the conversation when reset happens during createConversation", async () => {
+    let resolveCreate!: (id: string) => void;
+    vi.mocked(client.createConversation).mockImplementationOnce(
+      () => new Promise<string>((resolve) => (resolveCreate = resolve)),
+    );
+    const spy = vi.spyOn(client, "streamMessage").mockImplementation(() => stream(happyEvents));
+    const { result } = renderHook(() => useConversation());
+    let first!: Promise<void>;
+    act(() => {
+      first = result.current.send("hello");
+    });
+    act(() => result.current.reset());
+    resolveCreate("old-conv");
+    await act(() => first);
+    expect(spy).not.toHaveBeenCalled();
+    expect(result.current.state.runs).toHaveLength(0);
+    await act(() => result.current.send("next"));
+    expect(client.createConversation).toHaveBeenCalledTimes(2);
+    expect(spy.mock.calls[0]![0]).toBe("conv-1");
+  });
+
+  it("does not mark the run failed when aborted just as the stream closes", async () => {
+    vi.spyOn(client, "streamMessage").mockImplementation(async function* (_id, _body, s) {
+      yield happyEvents[0]!;
+      Object.defineProperty(s, "aborted", { value: true });
+    });
+    const { result } = renderHook(() => useConversation());
+    await act(() => result.current.send("hello"));
+    expect(result.current.state.runs[0]!.error).toBeUndefined();
+  });
 });
