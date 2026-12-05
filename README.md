@@ -1,5 +1,5 @@
 # Alarm Investigation Copilot
-n![CI](https://github.com/kb2326/alarm-investigation-copilot/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/kb2326/alarm-investigation-copilot/actions/workflows/ci.yml/badge.svg)
 
 An operator clicks **Investigate** on an alarm, or asks in plain English. The copilot gathers
 evidence from an Alarm Management API through **MCP tools**, finds the matching **operating
