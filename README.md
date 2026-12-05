@@ -9,8 +9,9 @@ next to a full **tool trace**.
 
 ## Demo
 
-<!-- DEMO_LINK -->
-![Demo poster](docs/evidence/demo-poster.png)
+**[▶ Watch the 4-minute demo](https://github.com/kb2326/alarm-investigation-copilot/releases/download/demo-v1/alarm-investigation-copilot-demo.mp4)**: recorded live against the Docker stack with Claude. It shows MCP tool discovery, the Boiler Feed Pump 101 scenario, RAG citations, the raw MCP trace, one-click Investigate, and a degraded run with the MCP server stopped. ([release page](https://github.com/kb2326/alarm-investigation-copilot/releases/tag/demo-v1))
+
+[![Demo poster](docs/evidence/demo-poster.png)](https://github.com/kb2326/alarm-investigation-copilot/releases/download/demo-v1/alarm-investigation-copilot-demo.mp4)
 
 ## What it does
 
@@ -192,6 +193,23 @@ end-to-end test against a scripted model.
 The Alarm API is a local simulator, conversations live in memory, and answers are checked by
 deterministic rules, not a second model. The product needs an LLM API key; there is no offline
 mode. The full list is in [`docs/known-limitations.md`](docs/known-limitations.md).
+
+## Sharing checklist (submission guidelines §19)
+
+- [x] Repository is accessible: public on GitHub.
+- [x] MCP server runs independently: `make mcp`, or the `mcp-server` Compose service.
+- [x] Copilot connects through MCP: the backend has no route to the Alarm API (separate Docker network; `tests/unit/test_packaging.py`).
+- [x] Sample documents are present: 16 documents in `rag/documents/`.
+- [x] RAG ingestion succeeds: `make ingest`; Compose builds the index at start.
+- [x] Citations are visible: evidence chips in the answer card; Sources tab.
+- [x] Combined MCP-plus-RAG scenario works: `tests/e2e/test_acceptance.py` and the demo video.
+- [x] Setup works from a clean environment: CI `images` job (fresh checkout, `docker compose up --wait`).
+- [x] No secrets are committed: gitleaks in CI over the full history.
+- [x] Tests pass: CI `test`, `frontend`, `contract` jobs.
+- [x] Architecture diagram is included: top of this README and `docs/architecture.md`.
+- [x] GitHub Actions status is visible: badge at the top.
+- [x] Evaluator access is granted: the repository is public.
+- [x] A demo video of up to 10 minutes is uploaded and linked: [demo-v1](https://github.com/kb2326/alarm-investigation-copilot/releases/tag/demo-v1) (4 min).
 
 ## License
 

@@ -478,7 +478,7 @@ const R = [
 ["RAG-12","Example chunks, metadata and citation examples in the repo","SG §8","done"],
 ["FLOW-01","One workflow combines all eight elements","UC §2.4","done"],
 ["FLOW-02","Expected workflow: discover → asset → alarms → metadata → correlation → RAG → compare → answer","UC §4","done"],
-["FLOW-03","Pump 101 acceptance scenario with an automated e2e test","UC §7","doing"],
+["FLOW-03","Pump 101 acceptance scenario with an automated e2e test","UC §7","done"],
 ["FLOW-04","Six example questions without hard-coding","UC §4","done"],
 ["FLOW-05","Conflicting evidence detected and shown","SG §13","done"],
 ["GUI-01","Chat interface","UC §4","done"],
@@ -531,10 +531,10 @@ const R = [
 ["SUB-01","Repository accessible to evaluators","SG §2","done"],
 ["SUB-02","Meaningful commits","SG §11","done"],
 ["SUB-03","Pull request with all ten sections","SG §12","done"],
-["SUB-04","Screenshots: discovery, trace, citations, success, failure","SG §18","doing"],
-["SUB-05","Demo video up to 10 minutes, linked","SG §18","doing"],
+["SUB-04","Screenshots: discovery, trace, citations, success, failure","SG §18","done"],
+["SUB-05","Demo video up to 10 minutes, linked","SG §18","done"],
 ["SUB-06","Submission email per the template","SG §20","doing"],
-["SUB-07","Sharing checklist ticked","SG §19","todo"]
+["SUB-07","Sharing checklist ticked","SG §19","done"]
 ];
 
 const DD = [
@@ -554,14 +554,14 @@ const DD = [
 const PHASES = [
 ["Understand and lock scope","done","Requirements baseline, research, decisions DD-01 to DD-04"],
 ["Design spec","done","Full design in docs/superpowers/specs, reviewed, approved"],
-["Implementation plans","doing","One plan per part; Plans 1 to 6 executed, the Plan 6 demo video is pending"],
+["Implementation plans","done","One plan per part; Plans 1 to 6 executed"],
 ["Alarm API simulator","done","15 endpoints, seed data, Postman contract test"],
 ["MCP server","done","Typed tools, validation, retries, trace, tests"],
 ["Manual search (RAG)","done","Corpus, ingestion, hybrid index, citations, injection guard"],
 ["Guided agent and checker","done","MCP client, own provider-neutral loop, evidence ledger, checker, chat API with live events, e2e acceptance test, live eval harness"],
 ["Backend API and GUI","done","FastAPI chat API with live trace; React GUI with answer first and the trace in a drawer; Vitest 146, Playwright 9 with axe"],
 ["End-to-end, packaging, CI","done","Acceptance e2e, Docker Compose with health checks, GitHub Actions (lint, test, contract, frontend, images, security), coverage 97%"],
-["Docs, demo, PR, submit","doing","README, architecture, catalogue, RAG design, limitations and email draft done; demo video, Plan 6 PR and submission pending"]
+["Docs, demo, PR, submit","doing","Docs, demo video (demo-v1 release) and Plan 6 PR done; only the submission email remains"]
 ];
 
 const STACK = [
@@ -602,6 +602,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-05","Demo video published (demo-v1, 4 min: a short intro, then a live Opus take against the Compose stack). README links it; the §19 sharing checklist is ticked; SUB-04, SUB-05, SUB-07 and FLOW-03 done."],
 ["2026-12-05","Plan 6 docs done: README final pass, architecture doc and diagram, tool catalogue, RAG design, API integration, known limitations, DD-11; Docker Compose with health checks and CI jobs (images, security) green; coverage 97%, pytest 417, Vitest 159, Playwright 9 with axe. PKG-01..06, ARCH-01..04, DOC-01..08, TEST-06/09/10, SEC-01/03/05/07, SUB-01..03 and RAG-10 now done; SUB-04, SUB-05 and FLOW-03 wait for the demo video"],
 ["2026-12-05","Plan 5 done: React GUI with the answer first and the trace in a drawer; citation chips, Sources and Tools tabs, raw request and response, retry and error states, three layouts; types generated from the backend schemas; Vitest 146, Playwright 9 with axe, screenshots in docs/evidence/screenshots (GUI-01..10, CLI-08, RAG-07, FLOW-01; FLOW-03 waits for the demo video). DD-10 recorded"],
 ["2026-12-05","Live eval on real Claude: 7/7 on Sonnet 5.5 with 5 distinct tool paths, acceptance passes on Opus 5.5 (FLOW-04, CLI-12 done). Found and fixed: AnswerCard too large for strict mode; eval case corrected for related assets"],
