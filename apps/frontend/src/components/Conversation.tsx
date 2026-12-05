@@ -87,6 +87,7 @@ export function Conversation({
           id="composer-input"
           ref={inputRef}
           className={styles.input}
+          placeholder="Ask a follow-up…"
           value={text}
           disabled={busy}
           onChange={(e) => setText(e.target.value)}

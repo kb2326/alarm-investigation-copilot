@@ -9,21 +9,28 @@
 }
 
 .chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-height: var(--target);
-  min-width: var(--target);
-  /* Keep the full-size target but stop it stretching the prose line it sits in. */
-  margin-block: -6px;
+  /* Override the global button target size; the ::before hit area supplies it. */
+  min-width: 0;
+  min-height: 0;
   padding: 0 var(--space-2);
-  white-space: nowrap;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--panel);
   color: var(--accent);
   font-size: var(--text-small);
+  line-height: 1.4;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+/* Invisible hit area: the pill stays compact while the target reaches the minimum size. */
+.chip::before {
+  content: "";
+  position: absolute;
+  inset: -6px -2px;
 }
 
 .chip:hover {

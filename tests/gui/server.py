@@ -216,7 +216,11 @@ def demo_retrieval() -> FakeRetrieval:
 
 def build_app(log_level: str = "INFO") -> FastAPI:
     settings = BackendSettings(
-        llm_provider="scripted", llm_api_key="scripted", log_level=log_level, _env_file=None
+        llm_provider="scripted",
+        llm_api_key="scripted",
+        llm_model="scripted (test)",
+        log_level=log_level,
+        _env_file=None,
     )  # type: ignore[call-arg]
     return create_app(
         settings,
