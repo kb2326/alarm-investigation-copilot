@@ -278,7 +278,7 @@ ISA-101 style: neutral, calm, colour kept for alarm states.
   - an automated accessibility check (axe) on the main screens;
   - Playwright takes the screenshots for the PR and the README.
 - Lint and format with ESLint and Prettier; `tsc --noEmit`; frontend tests wired into
-  `make test` and CI (CI wiring itself is Plan 6 if it needs new services).
+  `make` targets and CI (see §13).
 
 ## 11. Constraints
 
