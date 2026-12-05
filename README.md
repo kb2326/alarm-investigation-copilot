@@ -9,6 +9,8 @@ next to a full **tool trace**.
 
 ## Demo
 
+https://github.com/user-attachments/assets/054d616a-dbec-49dc-b5bc-4a4745605171
+
 **[▶ Watch the 4-minute demo](https://github.com/kb2326/alarm-investigation-copilot/releases/download/demo-v1/alarm-investigation-copilot-demo.mp4)**: recorded live against the Docker stack with Claude. It shows MCP tool discovery, the Boiler Feed Pump 101 scenario, RAG citations, the raw MCP trace, one-click Investigate, and a degraded run with the MCP server stopped. ([release page](https://github.com/kb2326/alarm-investigation-copilot/releases/tag/demo-v1))
 
 [![Demo poster](docs/evidence/demo-poster.png)](https://github.com/kb2326/alarm-investigation-copilot/releases/download/demo-v1/alarm-investigation-copilot-demo.mp4)
