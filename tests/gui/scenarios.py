@@ -145,7 +145,9 @@ def follow_up_answer(msgs: list[dict[str, Any]]) -> dict[str, Any]:
         "status": "complete",
         "question": "follow up: which procedure?",
         "asset": None,
-        "what_we_saw": "The strainer manual covers this alarm; the earlier alarm history is E1.",
+        "what_we_saw": (
+            "The strainer manual covers this alarm; the asset was resolved earlier (E1)."
+        ),
         "alarm_summary": None,
         "likely_causes": [
             {

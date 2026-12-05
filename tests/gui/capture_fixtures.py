@@ -33,8 +33,8 @@ def _post(c: TestClient, conv: str, text: str, alarm_id: str | None = None) -> l
     return events
 
 
-def capture() -> dict[str, list[dict[str, Any]]]:
-    with TestClient(build_app()) as c:
+def capture(log_level: str = "INFO") -> dict[str, list[dict[str, Any]]]:
+    with TestClient(build_app(log_level=log_level)) as c:
         conv = str(c.post("/api/conversations").json()["conversation_id"])
         happy = _post(c, conv, HAPPY_Q, "ALM-000101")
         follow = _post(c, conv, "follow up: which procedure?")
@@ -45,7 +45,7 @@ def capture() -> dict[str, list[dict[str, Any]]]:
 
 def main() -> None:
     FIXTURE_DIR.mkdir(parents=True, exist_ok=True)
-    for name, events in capture().items():
+    for name, events in capture("WARNING").items():
         text = json.dumps(events, indent=2, ensure_ascii=False) + "\n"
         (FIXTURE_DIR / f"{name}.json").write_text(text, encoding="utf-8", newline="\n")
         print(f"wrote {name}.json ({len(events)} events)")

@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from toolsources.outcome import ToolDef, ToolOutcome
 from toolsources.retrieval import PassageOut, RetrievalResponse
 
-from tests.gui.scenarios import OFFLINE_SITE, SCENARIOS, ScenarioProvider
+from tests.gui.scenarios import MANUAL, OFFLINE_SITE, SCENARIOS, ScenarioProvider
 from tests.unit.backend.fakes import FakeMcp, FakeRetrieval, passage, tool_def
 
 TOOLS = (
@@ -47,7 +47,7 @@ ALARMS = [
         start_time="2026-12-05T08:55:00Z",
         value=1.9,
         limit=1.5,
-        **{**_COMMON, "unit_of_measure": "bar"},
+        **_COMMON,
     ),
     AlarmOut(
         alarm_id="ALM-000101",
@@ -59,7 +59,7 @@ ALARMS = [
         start_time="2026-12-05T09:02:00Z",
         value=118.0,
         limit=125.0,
-        **{**_COMMON, "unit_of_measure": "bar"},
+        **_COMMON,
     ),
     AlarmOut(
         alarm_id="ALM-000102",
@@ -207,12 +207,17 @@ def demo_retrieval() -> FakeRetrieval:
         }
     )
     return FakeRetrieval(
-        RetrievalResponse(results=[passage("MM-BFP-010"), injected], low_confidence=False)
+        RetrievalResponse(
+            results=[passage("MM-BFP-010").model_copy(update={"title": MANUAL["title"]}), injected],
+            low_confidence=False,
+        )
     )
 
 
-def build_app() -> FastAPI:
-    settings = BackendSettings(llm_provider="scripted", llm_api_key="scripted", _env_file=None)  # type: ignore[call-arg]
+def build_app(log_level: str = "INFO") -> FastAPI:
+    settings = BackendSettings(
+        llm_provider="scripted", llm_api_key="scripted", log_level=log_level, _env_file=None
+    )  # type: ignore[call-arg]
     return create_app(
         settings,
         provider=ScenarioProvider(SCENARIOS, default="investigate"),
