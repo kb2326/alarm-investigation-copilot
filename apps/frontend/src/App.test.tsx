@@ -1,0 +1,64 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as client from "./api/client";
+import App from "./App";
+import { mockMatchMedia } from "./test/matchMedia";
+
+function renderApp() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  vi.spyOn(client, "getHealth").mockResolvedValue({
+    status: "ok",
+    llm: { provider: "anthropic", model: "m", configured: true },
+    mcp: { reachable: true, tools: 12 },
+    retrieval: { ready: true },
+  });
+});
+afterEach(() => vi.restoreAllMocks());
+
+describe("App shell", () => {
+  it("shows the title and the alarms and investigation regions on a wide screen", () => {
+    mockMatchMedia(1400);
+    renderApp();
+    expect(
+      screen.getByRole("heading", { name: "Alarm Investigation Copilot" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("complementary", { name: "Alarms" })).toBeInTheDocument();
+    expect(screen.getByRole("main", { name: "Investigation" })).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Alarms/ })).toBeNull();
+  });
+
+  it("shows Alarms and Investigation tabs on a narrow screen", async () => {
+    mockMatchMedia(360);
+    renderApp();
+    const tablist = screen.getByRole("tablist");
+    expect(tablist).toBeInTheDocument();
+    const alarms = screen.getByRole("tab", { name: "Alarms" });
+    const investigation = screen.getByRole("tab", { name: "Investigation" });
+    expect(investigation).toHaveAttribute("aria-selected", "true");
+    await userEvent.click(alarms);
+    expect(alarms).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("complementary", { name: "Alarms" })).toBeVisible();
+  });
+
+  it("toggles the alarm side sheet from the header button on a medium screen", async () => {
+    mockMatchMedia(1000);
+    renderApp();
+    expect(screen.queryByRole("complementary", { name: "Alarms" })).toBeNull();
+    const button = screen.getByRole("button", { name: "Alarms (0)" });
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button);
+    expect(button).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("complementary", { name: "Alarms" })).toBeInTheDocument();
+  });
+});

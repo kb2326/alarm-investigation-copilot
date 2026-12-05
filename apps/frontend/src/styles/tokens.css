@@ -1,0 +1,55 @@
+/*
+ * Design tokens: ISA-101 style HMI. Calm greys; colour is reserved for alarm severity.
+ * Contrast ratios are WCAG 2.2 relative-luminance ratios, computed with a one-off script.
+ * Targets: 4.5:1 for text, 3:1 for shapes, borders and focus rings.
+ */
+:root {
+  /* Surfaces and text */
+  --bg: #e6e8ea; /* ink 13.77, ink-muted 6.54 */
+  --panel: #f2f3f4; /* ink 15.22, ink-muted 7.23 */
+  --ink: #1a1d21; /* on --panel 15.22, on --bg 13.77 */
+  --ink-muted: #4a515a; /* on --panel 7.23, on --bg 6.54 */
+  --line: #737b85; /* UI borders: on --panel 3.86, on --bg 3.49 */
+  --line-soft: #c9cdd2; /* decorative dividers only, no contrast requirement */
+
+  /* Interactive accent: dark blue-slate, never an alarm colour */
+  --accent: #274060; /* on --panel 9.51; white text on it 10.56 */
+  --accent-ink: #ffffff;
+  --focus: #1b5fb0; /* focus ring: on --panel 5.71, on --bg 5.16 */
+
+  /* Alarm severity: fill colours, each with its own text colour. The badge also carries a
+     1px --ink border, so the shape never relies on the fill against the panel alone
+     (fill vs --panel: critical 5.88, high 2.21, medium 1.49). */
+  --sev-critical: #b3261e; /* white text 6.54 */
+  --sev-critical-ink: #ffffff;
+  --sev-high: #f28c28; /* --ink text 6.89 */
+  --sev-high-ink: #1a1d21;
+  --sev-medium: #f2c400; /* --sev-medium-ink text 10.21 */
+  --sev-medium-ink: #1a1d21;
+
+  /* Spacing, shape, layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 6px;
+  --drawer-w: 440px;
+  --alarms-w: 320px;
+
+  /* Type: system sans, no web fonts */
+  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --text-base: 15px;
+  --text-small: 13px;
+
+  /* Touch target: 32px on desktop, 44px on touch widths */
+  --target: 32px;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --target: 44px;
+  }
+}
