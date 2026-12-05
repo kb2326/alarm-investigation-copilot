@@ -71,9 +71,11 @@ export function Conversation({
             {run.status !== "running" && run.error && (
               <div className={styles.error} role="alert">
                 <p>{run.error.message}</p>
-                <button type="button" disabled={busy} onClick={onRetry}>
-                  Retry
-                </button>
+                {index === state.runs.length - 1 && run.error.retryable && (
+                  <button type="button" disabled={busy} onClick={onRetry}>
+                    Retry
+                  </button>
+                )}
               </div>
             )}
           </section>

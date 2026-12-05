@@ -38,10 +38,12 @@ const response: ToolsResponse = {
 afterEach(() => vi.restoreAllMocks());
 
 describe("ToolsTab", () => {
-  it("shows a spinner while loading", () => {
+  it("shows static loading text while loading", () => {
     vi.spyOn(client, "getTools").mockReturnValue(new Promise(() => {}));
     renderTab();
-    expect(screen.getByRole("status")).toHaveTextContent("Loading tools");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Loading tools");
+    expect(status.querySelector("[aria-hidden]")).toBeNull();
   });
 
   it("lists the tools with their source and read-only flag", async () => {

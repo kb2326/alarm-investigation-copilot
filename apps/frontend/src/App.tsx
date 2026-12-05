@@ -3,6 +3,7 @@ import { AlarmList } from "./components/AlarmList";
 import { AppShell } from "./components/AppShell";
 import { Conversation } from "./components/Conversation";
 import { TraceDrawer } from "./components/TraceDrawer";
+import { useMediaQuery } from "./state/useMediaQuery";
 import { useAlarms } from "./state/useAlarms";
 import { useConversation } from "./state/useConversation";
 import { traceCount } from "./state/runReducer";
@@ -29,7 +30,10 @@ function savePreference(open: boolean): void {
 /** Composes the regions and owns the trace drawer's open state and where it opens. */
 export default function App() {
   const [preferred, setPreferred] = useState(readPreference);
-  const [drawerOpen, setDrawerOpen] = useState(preferred);
+  // The saved preference only opens the drawer where it pushes the layout (wide). Medium and
+  // narrow show it as a modal sheet that would grab focus on load.
+  const wide = useMediaQuery("(min-width: 1280px)");
+  const [drawerOpen, setDrawerOpen] = useState(preferred && wide);
   const [traceTarget, setTraceTarget] = useState<TraceTarget | null>(null);
   const conversation = useConversation();
   const alarms = useAlarms();
@@ -40,6 +44,11 @@ export default function App() {
   function openTrace(target: TraceTarget = { tab: "steps" }) {
     setTraceTarget({ ...target });
     setDrawerOpen(true);
+  }
+
+  function resetTrace() {
+    setTraceTarget(null);
+    conversation.reset();
   }
 
   function toggleDrawer() {
@@ -78,6 +87,7 @@ export default function App() {
         <AlarmList
           onInvestigate={(a) => {
             showInvestigation();
+            setTraceTarget(null);
             void conversation.investigate(a);
           }}
           disabled={conversation.busy}
@@ -89,7 +99,7 @@ export default function App() {
           busy={conversation.busy}
           onSend={(text) => void conversation.send(text)}
           onRetry={() => void conversation.retry()}
-          onReset={conversation.reset}
+          onReset={resetTrace}
           onOpenTrace={openTrace}
         />
       }

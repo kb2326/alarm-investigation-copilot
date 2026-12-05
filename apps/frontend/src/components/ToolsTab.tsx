@@ -36,12 +36,7 @@ export function ToolsTab() {
   const { data, isPending, isError } = useQuery({ queryKey: ["tools"], queryFn: getTools });
 
   if (isPending) {
-    return (
-      <p role="status">
-        <span className={styles.spinner} aria-hidden="true" />
-        Loading tools…
-      </p>
-    );
+    return <p role="status">Loading tools…</p>;
   }
   if (isError) return <p className={styles.note}>Tools could not be loaded</p>;
 

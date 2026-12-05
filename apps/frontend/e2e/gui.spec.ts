@@ -77,7 +77,13 @@ test("follow-up in the same conversation cites the earlier run", async ({ page }
     .click();
   const drawer = page.getByRole("dialog", { name: "Trace" });
   await expect(drawer).toBeVisible();
-  await expect(drawer.getByRole("region", { name: "Run 1" })).toBeVisible();
+  const run1 = drawer.getByRole("region", { name: "Run 1" });
+  await expect(run1).toBeVisible();
+  const hit = run1.locator('[data-highlight="true"]');
+  await expect(hit).toHaveCount(1);
+  await expect(hit).toBeVisible();
+  await expect(hit.locator("[aria-expanded='true']").first()).toBeVisible();
+  await expect(run1.locator(":focus")).toHaveCount(1);
 });
 
 test("tool error shows retries and a partial answer", async ({ page }) => {

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { useMediaQuery } from "../state/useMediaQuery";
 import styles from "../App.module.css";
 import { StatusChips } from "./StatusChips";
@@ -36,6 +36,20 @@ export function AppShell({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [tab, setTab] = useState<"alarms" | "investigation">("investigation");
   const mode: LayoutMode = wide ? "wide" : narrow ? "narrow" : "medium";
+  const sheetShown = mode === "medium" && sheetOpen;
+
+  // Esc closes the medium side sheet and hands focus back to its toggle. While the modal
+  // drawer is open it owns Esc, so the sheet leaves it alone.
+  useEffect(() => {
+    if (!sheetShown || drawerOpen) return;
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setSheetOpen(false);
+      document.getElementById("alarms-toggle")?.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [sheetShown, drawerOpen]);
 
   const tabIds = ["alarms", "investigation"] as const;
 
@@ -57,7 +71,12 @@ export function AppShell({
       className={styles.alarms}
       hidden={mode === "medium" && !sheetOpen}
     >
-      {typeof alarms === "function" ? alarms(() => setTab("investigation")) : alarms}
+      {typeof alarms === "function"
+        ? alarms(() => {
+            setTab("investigation");
+            setSheetOpen(false);
+          })
+        : alarms}
     </aside>
   );
   const conversationRegion = (
@@ -74,6 +93,7 @@ export function AppShell({
           {mode === "medium" && (
             <button
               type="button"
+              id="alarms-toggle"
               className={styles.toggle}
               aria-expanded={sheetOpen}
               aria-controls="alarms-region"

@@ -285,7 +285,7 @@ ISA-101 style: neutral, calm, colour kept for alarm states.
 - The GUI talks only to the backend (`/api/*`). It never calls the MCP server, the simulator or
   the retrieval service directly.
 - No secrets in the frontend bundle or `config.js`.
-- Live Claude runs cost real credit (about $2.29 left): GUI work uses the scripted backend;
+- Live Claude runs cost credit: GUI work uses the scripted backend;
   any live check uses Sonnet and needs the user's yes.
 
 ## 12. Left to the builder
@@ -305,3 +305,4 @@ ISA-101 style: neutral, calm, colour kept for alarm states.
 - The test launcher reports its model as "scripted (test)".
 - Screenshots are regenerated only with `npm run shots`.
 - The header "Trace (n)" toggle sets the saved drawer preference. Opening the drawer from a citation does not.
+- Frontend tests run through `make frontend-test` and `make frontend-e2e` and the CI frontend job, not `make test`.

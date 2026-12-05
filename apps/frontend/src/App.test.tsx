@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "./api/client";
 import App from "./App";
-import { makeAlarmList } from "./test/alarms";
+import { makeAlarm, makeAlarmList } from "./test/alarms";
 import { mockMatchMedia } from "./test/matchMedia";
 
 function renderApp() {
@@ -99,6 +99,40 @@ describe("App shell", () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("complementary", { name: "Alarms" })).toBeInTheDocument();
+  });
+
+  it("closes the medium alarm sheet when Investigate is pressed", async () => {
+    mockMatchMedia(1000);
+    vi.mocked(client.getAlarms).mockResolvedValue(makeAlarmList([makeAlarm()]));
+    vi.spyOn(client, "createConversation").mockReturnValue(new Promise(() => {}));
+    renderApp();
+    const toggle = await screen.findByRole("button", { name: "Alarms (1)" });
+    await userEvent.click(toggle);
+    await userEvent.click(await screen.findByRole("button", { name: /^Investigate BFP-101/ }));
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("complementary", { name: "Alarms" })).toBeNull();
+  });
+
+  it("closes the medium alarm sheet on Esc and returns focus to its toggle", async () => {
+    mockMatchMedia(1000);
+    renderApp();
+    const toggle = screen.getByRole("button", { name: "Alarms (0)" });
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.keyboard("{Escape}");
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(toggle).toHaveFocus();
+  });
+
+  it("ignores the saved drawer preference on medium and narrow screens", () => {
+    window.localStorage.setItem("trace-drawer-open", "true");
+    mockMatchMedia(1000);
+    const { unmount } = renderApp();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    unmount();
+    mockMatchMedia(360);
+    renderApp();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("remembers the drawer's open state only from the header toggle and the close button", async () => {

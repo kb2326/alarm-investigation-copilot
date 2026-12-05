@@ -107,6 +107,29 @@ describe("Conversation", () => {
     expect(h.onRetry).toHaveBeenCalledTimes(1);
   });
 
+  it("offers Retry only on the last run", () => {
+    setup({
+      runs: [
+        run({ runId: "r1", status: "failed", error: { message: "first failed", retryable: true } }),
+        run({
+          runId: "r2",
+          status: "failed",
+          error: { message: "second failed", retryable: true },
+        }),
+      ],
+    });
+    expect(screen.getByText("first failed")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Retry" })).toHaveLength(1);
+  });
+
+  it("hides Retry when the error is not retryable", () => {
+    setup({
+      runs: [run({ status: "failed", error: { message: "model refused", retryable: false } })],
+    });
+    expect(screen.getByText("model refused")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
   it("sends the composer text and clears it", async () => {
     const h = setup({ runs: [] });
     const box = screen.getByLabelText("Ask a follow-up");
