@@ -412,7 +412,7 @@ code{font-size:14px;overflow-wrap:anywhere}
 <script>
 {
 const UPDATED = "2026-12-05";
-const PHASE = "Agent and chat backend built; GUI (Plan 5) next";
+const PHASE = "GUI built (Plan 5); packaging, CI and demo next";
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 const AREAS = {
@@ -458,7 +458,7 @@ const R = [
 ["CLI-05","Handles unavailable or missing tools","UC §2.2","done"],
 ["CLI-06","Handles partial failures","UC §2.2","done"],
 ["CLI-07","Reaches the Alarm API only through MCP","SG §1","done"],
-["CLI-08","Intent detection or planning, shown in the GUI","UC §3, §5","doing"],
+["CLI-08","Intent detection or planning, shown in the GUI","UC §3, §5","done"],
 ["CLI-09","Context retention across a conversation","UC §5","done"],
 ["CLI-10","Structured final responses","UC §5","done"],
 ["CLI-11","Graceful handling of incomplete information","UC §5","done"],
@@ -470,27 +470,27 @@ const R = [
 ["RAG-04","Embeddings and a vector or hybrid index","UC §2.3","done"],
 ["RAG-05","Retrieval filtering","UC §2.3","done"],
 ["RAG-06","Ranking or reranking","SG §7","done"],
-["RAG-07","Correct citations, visible in the GUI","UC §2.3","doing"],
+["RAG-07","Correct citations, visible in the GUI","UC §2.3","done"],
 ["RAG-08","Grounded answer generation","UC §2.3","done"],
 ["RAG-09","No-result and low-confidence handling","UC §2.3","done"],
 ["RAG-10","Protection against instructions inside documents","UC §2.3","doing"],
 ["RAG-11","Reproducible index and documented refresh","SG §7","done"],
 ["RAG-12","Example chunks, metadata and citation examples in the repo","SG §8","done"],
-["FLOW-01","One workflow combines all eight elements","UC §2.4","doing"],
+["FLOW-01","One workflow combines all eight elements","UC §2.4","done"],
 ["FLOW-02","Expected workflow: discover → asset → alarms → metadata → correlation → RAG → compare → answer","UC §4","done"],
 ["FLOW-03","Pump 101 acceptance scenario with an automated e2e test","UC §7","doing"],
 ["FLOW-04","Six example questions without hard-coding","UC §4","done"],
 ["FLOW-05","Conflicting evidence detected and shown","SG §13","done"],
-["GUI-01","Chat interface","UC §4","todo"],
-["GUI-02","Alarm summary panel","UC §4","todo"],
-["GUI-03","Likely causes and recommendations","UC §4","todo"],
-["GUI-04","Document citations","UC §4","todo"],
-["GUI-05","Expandable MCP trace and tool-discovery view","UC §4","todo"],
-["GUI-06","Raw request and response inspection","UC §4","todo"],
-["GUI-07","Error and retry visibility","UC §4","todo"],
-["GUI-08","Loading, error and empty states","UC §5","todo"],
-["GUI-09","Configuration through environment variables","UC §5","todo"],
-["GUI-10","Responsive layout","UC §5","todo"],
+["GUI-01","Chat interface","UC §4","done"],
+["GUI-02","Alarm summary panel","UC §4","done"],
+["GUI-03","Likely causes and recommendations","UC §4","done"],
+["GUI-04","Document citations","UC §4","done"],
+["GUI-05","Expandable MCP trace and tool-discovery view","UC §4","done"],
+["GUI-06","Raw request and response inspection","UC §4","done"],
+["GUI-07","Error and retry visibility","UC §4","done"],
+["GUI-08","Loading, error and empty states","UC §5","done"],
+["GUI-09","Configuration through environment variables","UC §5","done"],
+["GUI-10","Responsive layout","UC §5","done"],
 ["TEST-01","Unit tests","SG §13","done"],
 ["TEST-02","MCP server tests","SG §13","done"],
 ["TEST-03","MCP client tests","SG §13","done"],
@@ -546,18 +546,19 @@ const DD = [
 ["DD-06","Cut order if time runs short (spec §17)","Protects the evidence the evaluation checks; stdio transport goes first","2026-12-04"],
 ["DD-07","MCP server: official SDK, stateless HTTP, service-token middleware, 12 read-only typed tools","Reference SDK, every behaviour verified in a spike; tool design per the build-mcp-server guidance","2026-12-04"],
 ["DD-08","RAG: standard hybrid retrieval on LanceDB + fastembed, no RAG framework","Every stage explainable and measured; reranker measured worse so off by default","2026-12-04"],
-["DD-09","Agent: own provider-neutral loop, deterministic checker, structural live evals","Tool runner can't meet CLI-13; LangGraph and ADK work but need custom MCP code for trace ids and raw records; checker fails closed","2026-12-05"]
+["DD-09","Agent: own provider-neutral loop, deterministic checker, structural live evals","Tool runner can't meet CLI-13; LangGraph and ADK work but need custom MCP code for trace ids and raw records; checker fails closed","2026-12-05"],
+["DD-10","GUI: answer first, trace in a drawer","Less operator load than an always-visible trace (ISA-101 high-performance HMI); matches how AI products show tool calls; types generated from the backend schemas","2026-12-05"]
 ];
 
 const PHASES = [
 ["Understand and lock scope","done","Requirements baseline, research, decisions DD-01 to DD-04"],
 ["Design spec","done","Full design in docs/superpowers/specs, reviewed, approved"],
-["Implementation plans","doing","One plan per part; Plans 1 to 4 executed"],
+["Implementation plans","doing","One plan per part; Plans 1 to 5 executed"],
 ["Alarm API simulator","done","15 endpoints, seed data, Postman contract test"],
 ["MCP server","done","Typed tools, validation, retries, trace, tests"],
 ["Manual search (RAG)","done","Corpus, ingestion, hybrid index, citations, injection guard"],
 ["Guided agent and checker","done","MCP client, own provider-neutral loop, evidence ledger, checker, chat API with live events, e2e acceptance test, live eval harness"],
-["Backend API and GUI","doing","FastAPI chat API with live trace done; React screen next"],
+["Backend API and GUI","done","FastAPI chat API with live trace; React GUI with answer first and the trace in a drawer; Vitest 146, Playwright 9 with axe"],
 ["End-to-end, packaging, CI","todo","Acceptance e2e, Docker Compose, GitHub Actions"],
 ["Docs, demo, PR, submit","todo","README, catalogue, diagrams, video, PR, email"]
 ];
@@ -567,9 +568,9 @@ const STACK = [
 ["MCP server","Official mcp SDK 2.3.0 (MCPServer, stateless streamable HTTP), 12 read-only tools","built"],
 ["Agent LLM","Claude via the anthropic SDK, behind a provider interface","planned"],
 ["Manual search","LanceDB hybrid BM25 + vectors (RRF k=60), fastembed bge-small, eval-gated (Recall@5 1.00, MRR 0.913)","built"],
-["Backend","FastAPI with live trace streaming","planned"],
-["Frontend","React + TypeScript (Vite)","decided"],
-["Tests","pytest + coverage, scripted fake LLM, frontend tests","planned"],
+["Backend","FastAPI with live trace streaming","built"],
+["Frontend","React 19.3.1, TypeScript 6.0.3, Vite 8.4.1, TanStack Query 5.108.4; types generated from the backend schemas; Vitest 5.1.2, Playwright 1.65.2 with axe 4.14.1","built"],
+["Tests","pytest (402) + coverage, scripted fake LLM, Vitest (146), Playwright (9) with axe","built"],
 ["Packaging","Docker Compose with health checks","planned"],
 ["CI","GitHub Actions: lint, test, Postman contract (more jobs later)","in progress"]
 ];
@@ -600,6 +601,7 @@ const SRC = [
 ];
 
 const LOG = [
+["2026-12-05","Plan 5 done: React GUI with the answer first and the trace in a drawer; citation chips, Sources and Tools tabs, raw request and response, retry and error states, three layouts; types generated from the backend schemas; Vitest 146, Playwright 9 with axe, screenshots in docs/evidence/screenshots (GUI-01..10, CLI-08, RAG-07, FLOW-01; FLOW-03 waits for the demo video). DD-10 recorded"],
 ["2026-12-05","Live eval on real Claude: 7/7 on Sonnet 5.5 with 5 distinct tool paths, acceptance passes on Opus 5.5 (FLOW-04, CLI-12 done). Found and fixed: AnswerCard too large for strict mode; eval case corrected for related assets"],
 ["2026-12-05","Plan 4 done: MCP client and retrieval client, tool registry with schema checks and write guard, evidence ledger (E#/D#), own provider-neutral agent loop, deterministic checker that fails closed, chat API with server-sent run events, e2e acceptance test over real services, live eval harness (CLI-01..13, FLOW-01..05, OBS-01/02, SEC-02/04/06)"],
 ["2026-12-04","Plan 3 done: 16-doc corpus, heading chunks with contextual headers, LanceDB hybrid search (RRF), filters, confidence, injection flags, retrieval service; eval Recall@5 1.00 / MRR 0.913; reranker measured and left off (RAG-01..06, 09..12)"],

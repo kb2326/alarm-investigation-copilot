@@ -86,6 +86,42 @@ make retrieval   # retrieval service on :8100 (POST /search, GET /health)
 uv run python -m rag.eval   # Recall@5 / MRR on the labelled query set
 ```
 
+## GUI
+
+The GUI puts the answer first. An operator sees the active alarms on the left and clicks
+**Investigate** on one. A progress line shows the plan and the step in progress. Then one cited
+answer appears: summary, likely causes, actions by urgency, and any conflict between the API
+advice and the procedure. Every cause and action carries citation chips. The tool trace stays out
+of the way in a drawer, and opens on demand.
+
+![Answer with citations](docs/evidence/screenshots/gui-answer.png)
+
+- **Citations:** E# chips are tool results, D# chips are document passages. A chip opens the drawer
+  at its step, or the Sources tab at that document.
+- **Trace drawer:** open it from a chip or the header "Trace (n)" button. Each step shows the
+  request, the response and the raw upstream records, with retries and errors. A Tools tab lists
+  the tools discovered from the MCP server.
+- **States:** loading skeletons, empty states, and error banners with Retry. The layout adapts to
+  wide, medium and narrow screens.
+
+![Trace drawer](docs/evidence/screenshots/gui-drawer.png)
+
+Run it with the backend (see below) running on :8080:
+
+```bash
+cd apps/frontend && npm install && npm run dev    # http://127.0.0.1:5173
+```
+
+`GUI_BACKEND_URL` (default `http://localhost:8080`) sets where the dev server proxies `/api`.
+More in [`apps/frontend/README.md`](apps/frontend/README.md).
+
+GUI tests use a scripted backend, so they need no API key and cost no credit:
+
+```bash
+cd apps/frontend && npm test       # Vitest unit and component tests
+cd apps/frontend && npm run e2e    # Playwright browser tests with axe accessibility checks
+```
+
 ## Quick start *(planned)*
 
 ```bash
@@ -106,6 +142,7 @@ open http://localhost:3000
 
 ```bash
 make test        # unit, MCP, RAG, orchestration, e2e (scripted fake LLM; no key needed)
+                 # pytest 402 tests; the GUI adds Vitest 146 and Playwright 9 (incl. axe), run from apps/frontend
 make contract    # Postman collections via newman against the simulator
 make test-live   # real Claude on the acceptance scenario + six example questions (costs credit)
 make test-live Q=acceptance   # one case only

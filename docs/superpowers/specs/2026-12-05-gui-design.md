@@ -293,3 +293,15 @@ ISA-101 style: neutral, calm, colour kept for alarm states.
 - Exact grey values and severity hex codes, within the contrast rules above.
 - Whether the progress bar shows real steps (plan length) or an indeterminate bar when the plan
   has no steps.
+
+## 13. Refinements made while building
+
+- TypeScript is 6.0.3, not 7. typescript-eslint does not support 7 yet.
+- Retries are only known when a call finishes. The drawer shows ⟳n, and the progress line does not show a live "retrying".
+- Send and Investigate do nothing while a run is in flight. Only New investigation aborts.
+- Citation chips are compact pills with an invisible 32 px (wide) or 44 px (narrow) hit area.
+- On narrow screens, Investigate switches to the Investigation tab.
+- The Steps header counts tool steps and errors across the whole conversation.
+- The test launcher reports its model as "scripted (test)".
+- Screenshots are regenerated only with `npm run shots`.
+- The header "Trace (n)" toggle sets the saved drawer preference. Opening the drawer from a citation does not.

@@ -187,3 +187,34 @@ Each entry gives the decision, the options considered, and the reason. The resea
   SDK, the LangChain MCP docs, the archived langchain-mcp-adapters repo, the ADK docs (MCP tools,
   callbacks, Anthropic models), Claude API pricing (checked 2026-12-05). The details and versions
   are in `docs/research-notes.md`.
+
+## DD-10: GUI: answer first, trace in a drawer (2026-12-05)
+
+- **Options:**
+  1. three columns (alarms, chat, trace) with the trace always visible
+  2. answer first, with the trace in a drawer that opens on demand
+  3. tabs that switch between the answer and the trace
+- **Decision:** option 2. The answer card is the main thing on screen. Every citation chip (E# for
+  tool results, D# for documents) opens the drawer at its step. A header "Trace (n)" button opens it
+  too. On a medium screen the drawer is a modal overlay; on a narrow screen it is a full sheet.
+- **Why:**
+  - **Operator load.** An operator mid-alarm needs the answer and the next action. A permanent
+    trace column adds reading that most runs do not need.
+  - **ISA-101 high-performance HMI.** Normal state is calm and grey. Colour and detail appear
+    where attention is needed. Severity is never colour alone: each level has a shape and a word.
+  - **How current AI products show tool calls.** Chat assistants fold tool calls behind the
+    answer and expand them on click. The trace is still one click away, so GUI-05 and GUI-06 hold.
+  - Tabs (option 3) hide the evidence while the answer is read, so a citation cannot be checked
+    in place. The drawer keeps both in view.
+  - The research is in `docs/research-notes.md` (section "GUI: does an always-visible tool trace add
+    cognitive load?"). The design is in `docs/superpowers/specs/2026-12-05-gui-design.md`.
+- **Stack (versions checked 2026-12-05):** Vite 8.4.1, React 19.3.1, TypeScript 6.0.3, TanStack Query
+  5.108.4, Vitest 5.1.2, Testing Library 16.3.3, Playwright 1.65.2, axe-core/playwright 4.14.1,
+  json-schema-to-typescript 16.0.0, ESLint 10.16.0, jsdom 31.0.1, Node 22.19 or newer.
+  - TypeScript is 6.0.3, not 7.0.2, because typescript-eslint supports only versions below 6.1.
+    One compiler also avoids two installs.
+- **Contract safety:** the GUI types are generated from the backend's Pydantic schemas
+  (`scripts/export_schemas.py` writes the JSON Schema, `npm run gen:types` writes `contracts.ts`).
+  `npm run check:types` fails if the committed file is stale. Backend tests
+  (`test_tools_response_matches_the_schema_the_gui_types_come_from`) and recorded fixtures catch
+  drift from the other side. The browser tests run against a scripted backend, so they need no key.
