@@ -1,0 +1,1417 @@
+{
+  "$defs": {
+    "Action": {
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "basis": {
+          "enum": [
+            "api",
+            "procedure",
+            "both"
+          ],
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "urgency": {
+          "enum": [
+            "immediate",
+            "short_term",
+            "follow_up"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "basis",
+        "evidence",
+        "urgency"
+      ],
+      "title": "Action",
+      "type": "object"
+    },
+    "AlarmListOut": {
+      "properties": {
+        "alarms": {
+          "items": {
+            "$ref": "#/$defs/AlarmOut"
+          },
+          "type": "array"
+        },
+        "returned": {
+          "description": "Alarms in this result",
+          "type": "integer"
+        },
+        "total_items": {
+          "description": "All alarms matching the filters",
+          "type": "integer"
+        },
+        "truncated": {
+          "description": "True when more matching alarms exist than were returned",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "alarms",
+        "returned",
+        "total_items",
+        "truncated"
+      ],
+      "title": "AlarmListOut",
+      "type": "object"
+    },
+    "AlarmOut": {
+      "properties": {
+        "ack_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alarm_id": {
+          "type": "string"
+        },
+        "alarm_name": {
+          "type": "string"
+        },
+        "alarm_type": {
+          "enum": [
+            "safety",
+            "device",
+            "process"
+          ],
+          "type": "string"
+        },
+        "asset_id": {
+          "type": "string"
+        },
+        "end_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "limit": {
+          "type": "number"
+        },
+        "priority": {
+          "description": "1 (most urgent) to 4, from the API's priority score",
+          "type": "integer"
+        },
+        "severity": {
+          "enum": [
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        },
+        "start_time": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "active",
+            "acknowledged",
+            "cleared"
+          ],
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "unit_of_measure": {
+          "type": "string"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "ack_time",
+        "alarm_id",
+        "alarm_name",
+        "alarm_type",
+        "asset_id",
+        "end_time",
+        "limit",
+        "priority",
+        "severity",
+        "site",
+        "start_time",
+        "status",
+        "unit",
+        "unit_of_measure",
+        "value"
+      ],
+      "title": "AlarmOut",
+      "type": "object"
+    },
+    "AlarmSummary": {
+      "properties": {
+        "by_severity": {
+          "items": {
+            "$ref": "#/$defs/SeverityCount"
+          },
+          "type": "array"
+        },
+        "top_alarms": {
+          "items": {
+            "$ref": "#/$defs/TopAlarm"
+          },
+          "type": "array"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "window": {
+          "description": "ISO-8601 interval start/end",
+          "type": "string"
+        }
+      },
+      "required": [
+        "by_severity",
+        "top_alarms",
+        "total",
+        "window"
+      ],
+      "title": "AlarmSummary",
+      "type": "object"
+    },
+    "Answer": {
+      "properties": {
+        "card": {
+          "$ref": "#/$defs/AnswerCard"
+        },
+        "checker_warnings": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/Citation"
+          },
+          "type": "array"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "answer",
+          "default": "answer",
+          "type": "string"
+        }
+      },
+      "required": [
+        "card",
+        "checker_warnings",
+        "citations",
+        "run_id",
+        "seq",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "Answer",
+      "type": "object"
+    },
+    "AnswerCard": {
+      "properties": {
+        "alarm_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AlarmSummary"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssetRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "clarifying_question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consequence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Consequence"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "consistency": {
+          "items": {
+            "$ref": "#/$defs/Consistency"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "description": "Missing data and failed tools",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "likely_causes": {
+          "items": {
+            "$ref": "#/$defs/Cause"
+          },
+          "type": "array"
+        },
+        "procedures": {
+          "items": {
+            "$ref": "#/$defs/ProcedureRef"
+          },
+          "type": "array"
+        },
+        "question": {
+          "type": "string"
+        },
+        "recommended_actions": {
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "type": "array"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "needs_clarification"
+          ],
+          "type": "string"
+        },
+        "what_we_saw": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "alarm_summary",
+        "asset",
+        "clarifying_question",
+        "consequence",
+        "consistency",
+        "gaps",
+        "likely_causes",
+        "procedures",
+        "question",
+        "recommended_actions",
+        "status",
+        "what_we_saw"
+      ],
+      "title": "AnswerCard",
+      "type": "object"
+    },
+    "AnyRunEvent": {
+      "discriminator": {
+        "mapping": {
+          "answer": "#/$defs/Answer",
+          "checker": "#/$defs/CheckerResult",
+          "error": "#/$defs/ErrorEvent",
+          "model_turn": "#/$defs/ModelTurn",
+          "plan": "#/$defs/Plan",
+          "retrieval": "#/$defs/Retrieval",
+          "run_finished": "#/$defs/RunFinished",
+          "run_started": "#/$defs/RunStarted",
+          "tool_call_finished": "#/$defs/ToolCallFinished",
+          "tool_call_started": "#/$defs/ToolCallStarted",
+          "tools_discovered": "#/$defs/ToolsDiscovered"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/RunStarted"
+        },
+        {
+          "$ref": "#/$defs/ToolsDiscovered"
+        },
+        {
+          "$ref": "#/$defs/Plan"
+        },
+        {
+          "$ref": "#/$defs/ToolCallStarted"
+        },
+        {
+          "$ref": "#/$defs/ToolCallFinished"
+        },
+        {
+          "$ref": "#/$defs/Retrieval"
+        },
+        {
+          "$ref": "#/$defs/ModelTurn"
+        },
+        {
+          "$ref": "#/$defs/CheckerResult"
+        },
+        {
+          "$ref": "#/$defs/Answer"
+        },
+        {
+          "$ref": "#/$defs/ErrorEvent"
+        },
+        {
+          "$ref": "#/$defs/RunFinished"
+        }
+      ],
+      "title": "AnyRunEvent"
+    },
+    "AssetRef": {
+      "properties": {
+        "asset_id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        },
+        "unit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "name",
+        "site",
+        "unit"
+      ],
+      "title": "AssetRef",
+      "type": "object"
+    },
+    "Cause": {
+      "properties": {
+        "cause": {
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "type": "string"
+        },
+        "evidence": {
+          "description": "Evidence ids (E#, D#) that support it",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "cause",
+        "confidence",
+        "evidence"
+      ],
+      "title": "Cause",
+      "type": "object"
+    },
+    "CheckerResult": {
+      "properties": {
+        "attempt": {
+          "type": "integer"
+        },
+        "issues": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "passed": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "checker",
+          "default": "checker",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attempt",
+        "issues",
+        "passed",
+        "run_id",
+        "seq",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "CheckerResult",
+      "type": "object"
+    },
+    "Citation": {
+      "description": "Resolved by the backend from the evidence ledger; never written by the model.",
+      "properties": {
+        "chunk_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "doc_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "excerpt": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "tool",
+            "document"
+          ],
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "section_path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "tool": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "chunk_id",
+        "doc_id",
+        "excerpt",
+        "id",
+        "kind",
+        "label",
+        "revision",
+        "section_path",
+        "title",
+        "tool"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "Consequence": {
+      "properties": {
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence",
+        "text"
+      ],
+      "title": "Consequence",
+      "type": "object"
+    },
+    "Consistency": {
+      "properties": {
+        "api_recommendation": {
+          "type": "string"
+        },
+        "document_guidance": {
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "type": "array"
+        },
+        "verdict": {
+          "enum": [
+            "consistent",
+            "conflict",
+            "not_covered"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "api_recommendation",
+        "document_guidance",
+        "evidence",
+        "verdict"
+      ],
+      "title": "Consistency",
+      "type": "object"
+    },
+    "ErrorEvent": {
+      "properties": {
+        "message": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "error",
+          "default": "error",
+          "type": "string"
+        }
+      },
+      "required": [
+        "message",
+        "retryable",
+        "run_id",
+        "seq",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "ErrorEvent",
+      "type": "object"
+    },
+    "ModelTurn": {
+      "properties": {
+        "cache_read_tokens": {
+          "default": 0,
+          "type": "integer"
+        },
+        "cache_write_tokens": {
+          "default": 0,
+          "type": "integer"
+        },
+        "input_tokens": {
+          "type": "integer"
+        },
+        "latency_ms": {
+          "type": "number"
+        },
+        "output_tokens": {
+          "type": "integer"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "stop_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "turn": {
+          "type": "integer"
+        },
+        "type": {
+          "const": "model_turn",
+          "default": "model_turn",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cache_read_tokens",
+        "cache_write_tokens",
+        "input_tokens",
+        "latency_ms",
+        "output_tokens",
+        "run_id",
+        "seq",
+        "stop_reason",
+        "trace_id",
+        "ts",
+        "turn",
+        "type"
+      ],
+      "title": "ModelTurn",
+      "type": "object"
+    },
+    "PassageBrief": {
+      "properties": {
+        "chunk_id": {
+          "type": "string"
+        },
+        "d_id": {
+          "type": "string"
+        },
+        "doc_id": {
+          "type": "string"
+        },
+        "excerpt": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number"
+        },
+        "section_path": {
+          "type": "string"
+        },
+        "suspicious": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "chunk_id",
+        "d_id",
+        "doc_id",
+        "excerpt",
+        "revision",
+        "score",
+        "section_path",
+        "suspicious",
+        "title"
+      ],
+      "title": "PassageBrief",
+      "type": "object"
+    },
+    "Plan": {
+      "properties": {
+        "intent": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "steps": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "plan",
+          "default": "plan",
+          "type": "string"
+        }
+      },
+      "required": [
+        "intent",
+        "run_id",
+        "seq",
+        "steps",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "Plan",
+      "type": "object"
+    },
+    "ProcedureRef": {
+      "properties": {
+        "doc_id": {
+          "type": "string"
+        },
+        "section_path": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "doc_id",
+        "section_path",
+        "title"
+      ],
+      "title": "ProcedureRef",
+      "type": "object"
+    },
+    "Retrieval": {
+      "properties": {
+        "call_id": {
+          "type": "string"
+        },
+        "filters": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "low_confidence": {
+          "type": "boolean"
+        },
+        "passages": {
+          "items": {
+            "$ref": "#/$defs/PassageBrief"
+          },
+          "type": "array"
+        },
+        "query": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "retrieval",
+          "default": "retrieval",
+          "type": "string"
+        }
+      },
+      "required": [
+        "call_id",
+        "filters",
+        "low_confidence",
+        "passages",
+        "query",
+        "run_id",
+        "seq",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "Retrieval",
+      "type": "object"
+    },
+    "RunFinished": {
+      "properties": {
+        "duration_ms": {
+          "type": "number"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "complete",
+            "partial",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "run_finished",
+          "default": "run_finished",
+          "type": "string"
+        }
+      },
+      "required": [
+        "duration_ms",
+        "run_id",
+        "seq",
+        "status",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "RunFinished",
+      "type": "object"
+    },
+    "RunStarted": {
+      "properties": {
+        "conversation_id": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "run_started",
+          "default": "run_started",
+          "type": "string"
+        }
+      },
+      "required": [
+        "conversation_id",
+        "question",
+        "run_id",
+        "seq",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "RunStarted",
+      "type": "object"
+    },
+    "SeverityCount": {
+      "properties": {
+        "count": {
+          "type": "integer"
+        },
+        "severity": {
+          "enum": [
+            "medium",
+            "high",
+            "critical"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "count",
+        "severity"
+      ],
+      "title": "SeverityCount",
+      "type": "object"
+    },
+    "ToolBrief": {
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "mcp",
+            "rag",
+            "agent"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "source"
+      ],
+      "title": "ToolBrief",
+      "type": "object"
+    },
+    "ToolCallFinished": {
+      "properties": {
+        "attempts": {
+          "type": "integer"
+        },
+        "call_id": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "number"
+        },
+        "evidence_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "result": {
+          "description": "Result text, truncated at 8 KB",
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error"
+          ],
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "tool_call_finished",
+          "default": "tool_call_finished",
+          "type": "string"
+        },
+        "upstream": {
+          "description": "Raw Alarm API request/response records",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "attempts",
+        "call_id",
+        "duration_ms",
+        "evidence_id",
+        "result",
+        "run_id",
+        "seq",
+        "status",
+        "tool",
+        "trace_id",
+        "ts",
+        "type",
+        "upstream"
+      ],
+      "title": "ToolCallFinished",
+      "type": "object"
+    },
+    "ToolCallStarted": {
+      "properties": {
+        "args": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "call_id": {
+          "type": "string"
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "source": {
+          "enum": [
+            "mcp",
+            "rag",
+            "agent"
+          ],
+          "type": "string"
+        },
+        "tool": {
+          "type": "string"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "tool_call_started",
+          "default": "tool_call_started",
+          "type": "string"
+        }
+      },
+      "required": [
+        "args",
+        "call_id",
+        "run_id",
+        "seq",
+        "source",
+        "tool",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "ToolCallStarted",
+      "type": "object"
+    },
+    "ToolInfo": {
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "input_schema": {
+          "additionalProperties": true,
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "read_only": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "mcp",
+            "rag",
+            "agent"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "input_schema",
+        "name",
+        "read_only",
+        "source"
+      ],
+      "title": "ToolInfo",
+      "type": "object"
+    },
+    "ToolsDiscovered": {
+      "properties": {
+        "degraded": {
+          "default": false,
+          "type": "boolean"
+        },
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "run_id": {
+          "type": "string"
+        },
+        "seq": {
+          "type": "integer"
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/ToolBrief"
+          },
+          "type": "array"
+        },
+        "trace_id": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "string"
+        },
+        "type": {
+          "const": "tools_discovered",
+          "default": "tools_discovered",
+          "type": "string"
+        }
+      },
+      "required": [
+        "degraded",
+        "message",
+        "run_id",
+        "seq",
+        "tools",
+        "trace_id",
+        "ts",
+        "type"
+      ],
+      "title": "ToolsDiscovered",
+      "type": "object"
+    },
+    "ToolsResponse": {
+      "description": "The /api/tools shape (apps/backend/copilot/api/app.py: tools()).",
+      "properties": {
+        "degraded": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "tools": {
+          "items": {
+            "$ref": "#/$defs/ToolInfo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "degraded",
+        "tools"
+      ],
+      "title": "ToolsResponse",
+      "type": "object"
+    },
+    "TopAlarm": {
+      "properties": {
+        "alarm_name": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "last_seen": {
+          "description": "ISO-8601 UTC time of the latest occurrence",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alarm_name",
+        "count",
+        "last_seen"
+      ],
+      "title": "TopAlarm",
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "anyOf": [
+    {
+      "$ref": "#/$defs/Action"
+    },
+    {
+      "$ref": "#/$defs/AlarmListOut"
+    },
+    {
+      "$ref": "#/$defs/AlarmOut"
+    },
+    {
+      "$ref": "#/$defs/AlarmSummary"
+    },
+    {
+      "$ref": "#/$defs/Answer"
+    },
+    {
+      "$ref": "#/$defs/AnswerCard"
+    },
+    {
+      "$ref": "#/$defs/AnyRunEvent"
+    },
+    {
+      "$ref": "#/$defs/AssetRef"
+    },
+    {
+      "$ref": "#/$defs/Cause"
+    },
+    {
+      "$ref": "#/$defs/CheckerResult"
+    },
+    {
+      "$ref": "#/$defs/Citation"
+    },
+    {
+      "$ref": "#/$defs/Consequence"
+    },
+    {
+      "$ref": "#/$defs/Consistency"
+    },
+    {
+      "$ref": "#/$defs/ErrorEvent"
+    },
+    {
+      "$ref": "#/$defs/ModelTurn"
+    },
+    {
+      "$ref": "#/$defs/PassageBrief"
+    },
+    {
+      "$ref": "#/$defs/Plan"
+    },
+    {
+      "$ref": "#/$defs/ProcedureRef"
+    },
+    {
+      "$ref": "#/$defs/Retrieval"
+    },
+    {
+      "$ref": "#/$defs/RunFinished"
+    },
+    {
+      "$ref": "#/$defs/RunStarted"
+    },
+    {
+      "$ref": "#/$defs/SeverityCount"
+    },
+    {
+      "$ref": "#/$defs/ToolBrief"
+    },
+    {
+      "$ref": "#/$defs/ToolCallFinished"
+    },
+    {
+      "$ref": "#/$defs/ToolCallStarted"
+    },
+    {
+      "$ref": "#/$defs/ToolInfo"
+    },
+    {
+      "$ref": "#/$defs/ToolsDiscovered"
+    },
+    {
+      "$ref": "#/$defs/ToolsResponse"
+    },
+    {
+      "$ref": "#/$defs/TopAlarm"
+    }
+  ],
+  "title": "Contracts"
+}

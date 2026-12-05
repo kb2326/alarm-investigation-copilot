@@ -58,3 +58,36 @@ jobs:
         with:
           name: newman-reports
           path: var/newman/*.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      - run: uv sync --frozen
+      - run: npm ci
+        working-directory: apps/frontend
+      - run: npm run lint
+        working-directory: apps/frontend
+      - run: npm run typecheck
+        working-directory: apps/frontend
+      - run: npm test
+        working-directory: apps/frontend
+      - run: npm run check:types
+        working-directory: apps/frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/frontend
+      - run: npm run e2e
+        working-directory: apps/frontend
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/frontend/playwright-report

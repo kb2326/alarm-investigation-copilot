@@ -9,6 +9,7 @@ from copilot.settings import BackendSettings
 from fastapi.testclient import TestClient
 from toolsources.outcome import ToolOutcome
 
+from scripts.export_schemas import ToolsResponse
 from tests.unit.backend.fakes import FakeMcp, FakeRetrieval
 
 ALARMS = ToolOutcome(
@@ -87,6 +88,18 @@ def test_tools_endpoint_lists_discovered() -> None:
     } <= set(tools)
     assert tools["list_alarms"]["source"] == "mcp" and tools["search_procedures"]["source"] == "rag"
     assert "input_schema" in tools["list_alarms"]
+
+
+def test_tools_response_matches_the_schema_the_gui_types_come_from() -> None:
+    """ToolsResponse is defined in the export script; this fails when /api/tools drifts from it."""
+    c, _ = client()
+    for body in (
+        c.get("/api/tools").json(),
+        client(mcp=FakeMcp(down=True))[0].get("/api/tools").json(),
+    ):
+        ToolsResponse.model_validate(body)
+        assert set(body) == set(ToolsResponse.model_fields)
+    assert isinstance(client(mcp=FakeMcp(down=True))[0].get("/api/tools").json()["degraded"], str)
 
 
 def test_alarms_endpoint_goes_through_mcp() -> None:
@@ -185,6 +198,8 @@ def test_env_example_documents_every_backend_setting() -> None:
     assert len(names) == len(BackendSettings.model_fields)
     for n in names:
         assert f"{n}=" in env_example, f".env.example misses {n}"
+    for gui in ("GUI_BACKEND_URL", "GUI_API_BASE_URL"):
+        assert f"{gui}=" in env_example, f".env.example misses {gui}"
 
 
 class GatedProvider:

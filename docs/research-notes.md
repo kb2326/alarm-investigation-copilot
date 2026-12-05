@@ -436,3 +436,49 @@ the **archived** adapter. This version corrects it.
 - **Decision under the user's rule** ("use a framework only if it passes cleanly, otherwise our own
   Python"): own provider-neutral loop (DD-09). It is a trade-off, recorded honestly, not a claim
   that the frameworks don't work.
+
+## GUI: does an always-visible tool trace add cognitive load? (researched 2026-12-05, before Plan 5)
+
+Question from the user: is a live trace side by side with the answer a cognitive load for
+operators? Decision: yes, so the answer comes first and the trace is one click away (spec
+`2026-12-05-gui-design.md`, approach A).
+
+- **Control-room practice (ISA-101 high-performance HMI):**
+  - designed from human factors for fast interpretation, not decoration;
+  - neutral backgrounds, colour limited to alarms;
+  - task analysis decides what the operator needs in a situation; screens that show
+    everything become congested.
+
+  Sources: Yokogawa, "ISA-101: Toward a More Effective HMI Strategy"
+  (https://www.yokogawa.com/ca/library/resources/media-publications/isa-101-toward-a-more-effective-hmi-strategy/);
+  ISA blog, "The High Performance HMI" (https://blog.isa.org/the-high-performance-hmi). Both are
+  secondary summaries, not the standard text.
+- **Alarm response:**
+  - an alarm should carry its priority, a likely cause and a recommended response;
+  - data without context causes overload, and poor HMI design is a failure point at the detect,
+    diagnose and respond stages.
+
+  Sources: Yokogawa on ISA-18.2
+  (https://yokogawa.com/library/resources/media-publications/implementing-alarm-management-per-the-ansi-isa-182-standard-control-engineering);
+  ABB, "The key to operator effectiveness"
+  (https://new.abb.com/power-generation/in-control/01-2016/the-key-to-operator-effectiveness);
+  Emerson, "Plug holes in the Swiss cheese model" (CEP, Sept 2017). These are vendor sources.
+- **AI agent interfaces:**
+  - the prevailing pattern is layered disclosure: the answer always visible, reasoning and tool
+    calls one click away, the full trace behind a deeper toggle;
+  - Claude, ChatGPT and Cursor keep reasoning collapsed by default.
+
+  Sources: https://kagan.ai/catalog/vol-13/,
+  https://www.setproduct.com/blog/ai-agent-ui-design-patterns. These are practitioner sources,
+  not controlled studies.
+- **Trust:** a 2026 study (N=68) varied when LLM rationales appear (instant, delayed, on demand)
+  and recommends rationales that are tied to evidence, easy to check and available on demand
+  (https://arxiv.org/html/2603.07306v1).
+- **Honest gap:** no controlled study was found that tests "trace open" against "trace
+  collapsed" directly. The decision rests on the agreement of the three lines above.
+- **ui-ux-pro-max review** (design-system search "industrial monitoring control room
+  dashboard", density 8):
+  - adopted: dense but calm, colour never the only signal (icon + word), WCAG contrast,
+    visible focus, reduced motion;
+  - rejected: a green accent and a monospace heading font, because ISA-101 keeps colour for
+    alarm states.

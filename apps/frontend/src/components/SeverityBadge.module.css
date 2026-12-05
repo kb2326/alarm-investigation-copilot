@@ -1,0 +1,35 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 1px var(--space-2) 1px 6px;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius);
+  font-size: var(--text-small);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.badge svg {
+  width: 12px;
+  height: 12px;
+  fill: currentColor;
+  flex: none;
+}
+
+.critical {
+  background: var(--sev-critical);
+  color: var(--sev-critical-ink);
+}
+
+.high {
+  background: var(--sev-high);
+  color: var(--sev-high-ink);
+}
+
+.medium {
+  background: var(--sev-medium);
+  color: var(--sev-medium-ink);
+}

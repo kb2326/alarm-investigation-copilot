@@ -16,6 +16,11 @@ from toolsources.retrieval import PassageOut
 RESULT_LIMIT = 8000
 
 
+def passage_excerpt(text: str) -> str:
+    """The short one-line excerpt shown with a document citation and in retrieval events."""
+    return " ".join(text.split())[:300]
+
+
 @dataclass(frozen=True)
 class ToolEvidence:
     id: str
@@ -146,7 +151,7 @@ def resolve_citations(card: AnswerCard, ledger: Ledger) -> list[Citation]:
                     title=p.title,
                     section_path=p.section_path,
                     revision=p.revision,
-                    excerpt=" ".join(p.text.split())[:300],
+                    excerpt=passage_excerpt(p.text),
                 )
             )
     return out

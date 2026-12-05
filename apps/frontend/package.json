@@ -1,0 +1,48 @@
+{
+  "name": "alarm-copilot-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "lint": "eslint . && prettier --check .",
+    "typecheck": "tsc --noEmit",
+    "gen:types": "json2ts -i src/api/contracts.schema.json -o src/api/contracts.ts --no-additionalProperties --no-style.singleQuote --style.printWidth=100 --no-format",
+    "check:types": "npm run gen:types && prettier --write src/api/contracts.ts && git --no-pager diff --exit-code src/api/contracts.ts",
+    "e2e": "playwright test",
+    "shots": "node -e \"process.env.SHOTS='1';process.exit(require('child_process').spawnSync('npx',['playwright','test','-g','screenshots'],{stdio:'inherit',shell:true,env:process.env}).status)\""
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.108.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.65.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "jsdom": "31.0.1",
+    "json-schema-to-typescript": "16.0.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vite": "8.4.1",
+    "vitest": "5.1.2"
+  }
+}

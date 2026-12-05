@@ -1,0 +1,229 @@
+[
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 1,
+    "ts": "2026-12-05T06:52:33.094055Z",
+    "type": "run_started",
+    "conversation_id": "5f25005c1a67438cb29b7fea4592929d",
+    "question": "show tool error"
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 2,
+    "ts": "2026-12-05T06:52:33.094055Z",
+    "type": "tools_discovered",
+    "tools": [
+      {
+        "name": "correlate_alarms",
+        "source": "mcp"
+      },
+      {
+        "name": "get_asset_metadata",
+        "source": "mcp"
+      },
+      {
+        "name": "get_operator_recommendations",
+        "source": "mcp"
+      },
+      {
+        "name": "list_alarms",
+        "source": "mcp"
+      },
+      {
+        "name": "search_assets",
+        "source": "mcp"
+      },
+      {
+        "name": "search_procedures",
+        "source": "rag"
+      },
+      {
+        "name": "state_plan",
+        "source": "agent"
+      },
+      {
+        "name": "submit_answer",
+        "source": "agent"
+      }
+    ],
+    "degraded": false,
+    "message": null
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 3,
+    "ts": "2026-12-05T06:52:33.094055Z",
+    "type": "model_turn",
+    "turn": 1,
+    "latency_ms": 1.0,
+    "input_tokens": 100,
+    "output_tokens": 20,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "stop_reason": "tool_use"
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 4,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "tool_call_started",
+    "call_id": "toolu_s1_0",
+    "tool": "state_plan",
+    "source": "agent",
+    "args": {
+      "intent": "Read the alarm list",
+      "steps": [
+        "list alarms",
+        "report"
+      ]
+    }
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 5,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "plan",
+    "intent": "Read the alarm list",
+    "steps": [
+      "list alarms",
+      "report"
+    ]
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 6,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "tool_call_finished",
+    "call_id": "toolu_s1_0",
+    "tool": "state_plan",
+    "status": "ok",
+    "duration_ms": 0.0,
+    "attempts": 0,
+    "evidence_id": null,
+    "result": "Plan recorded.",
+    "upstream": []
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 7,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "model_turn",
+    "turn": 2,
+    "latency_ms": 1.0,
+    "input_tokens": 100,
+    "output_tokens": 20,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "stop_reason": "tool_use"
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 8,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "tool_call_started",
+    "call_id": "toolu_s2_0",
+    "tool": "list_alarms",
+    "source": "mcp",
+    "args": {
+      "asset_id": "BFP-101",
+      "site": "OfflineSite",
+      "max_items": 20
+    }
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 9,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "tool_call_finished",
+    "call_id": "toolu_s2_0",
+    "tool": "list_alarms",
+    "status": "error",
+    "duration_ms": 1400.0,
+    "attempts": 3,
+    "evidence_id": "E1",
+    "result": "evidence_id: E1\nstatus: error\nAlarm API upstream 503 after 3 attempts. Continue without this data.",
+    "upstream": [
+      {
+        "method": "GET",
+        "path": "/alarms",
+        "query": {
+          "site": "OfflineSite"
+        },
+        "body": null,
+        "status": 503,
+        "duration_ms": 12.0,
+        "attempts": 3,
+        "response_headers": {
+          "x-request-id": "demo"
+        }
+      }
+    ]
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 10,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "model_turn",
+    "turn": 3,
+    "latency_ms": 1.0,
+    "input_tokens": 100,
+    "output_tokens": 20,
+    "cache_read_tokens": 0,
+    "cache_write_tokens": 0,
+    "stop_reason": "tool_use"
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 11,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "checker",
+    "passed": true,
+    "issues": [],
+    "attempt": 1
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 12,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "answer",
+    "card": {
+      "status": "partial",
+      "question": "show tool error",
+      "asset": null,
+      "what_we_saw": "The alarm list could not be read, so nothing can be said about recurrence.",
+      "alarm_summary": null,
+      "likely_causes": [],
+      "consequence": null,
+      "recommended_actions": [],
+      "consistency": [],
+      "procedures": [],
+      "gaps": [
+        "list_alarms failed after 3 attempts (upstream 503); alarm history is missing"
+      ],
+      "clarifying_question": null
+    },
+    "citations": [],
+    "checker_warnings": []
+  },
+  {
+    "run_id": "9c9521147a89",
+    "trace_id": "a61245b693234db8b50e3f6ae277ac2d",
+    "seq": 13,
+    "ts": "2026-12-05T06:52:33.095058Z",
+    "type": "run_finished",
+    "status": "partial",
+    "duration_ms": 1.7
+  }
+]

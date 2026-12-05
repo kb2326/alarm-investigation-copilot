@@ -55,7 +55,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | CLI-05 | Handles unavailable or missing tools | UC §2.2 | done: `test_unknown_tool_lists_available`, `test_mcp_unavailable_call_becomes_error_outcome`, `test_mcp_down_at_discovery_is_degraded_and_must_be_a_gap` |
 | CLI-06 | Handles partial failures (answers with what worked, says what is missing) | UC §2.2 | done: `test_partial_failure_lists_gap_and_blocks_complete`, `test_search_procedures_down_is_error_outcome` |
 | CLI-07 | The copilot reaches the Alarm API **only** through MCP | UC §2.2, SG §1, §6 | done: the backend has no Alarm API client; `test_backend_never_references_alarm_api`, `test_alarms_endpoint_goes_through_mcp` |
-| CLI-08 | Natural-language input and intent detection or planning. The agent states its intent and plan, and the GUI shows them | UC §3, §5 | doing: `state_plan` tool and `plan` SSE event (`test_plan_event_emitted`); GUI display in Plan 5 |
+| CLI-08 | Natural-language input and intent detection or planning. The agent states its intent and plan, and the GUI shows them | UC §3, §5 | done: `state_plan` tool and `plan` SSE event (`test_plan_event_emitted`); GUI shows the plan line and expands it to the steps (`RunProgress.test.tsx` expands the plan line to the steps; e2e `investigate shows progress then a cited answer`) |
 | CLI-09 | Context retention across a conversation | UC §5 | done: per-conversation history and evidence ledger; `test_followup_reuses_conversation_evidence` |
 | CLI-10 | Structured final responses | UC §5 | done: strict `AnswerCard` via `submit_answer`, checked by `checker.py`; `tests/unit/backend/test_checker.py` |
 | CLI-11 | Graceful handling of incomplete information | UC §5 | done: `test_needs_clarification_on_ambiguous_asset`, `test_limits_force_submit_then_partial`, gaps rule in the checker |
@@ -72,7 +72,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | RAG-04 | Embeddings (or an equivalent method) and a vector or hybrid index | UC §2.3 | done: fastembed bge-small + LanceDB hybrid index, `rag/tests/test_index.py` |
 | RAG-05 | Retrieval filtering | UC §2.3 | done: SQL-safe asset/doc-type prefilters (an id also matches its asset types), `test_asset_filter_keeps_general_and_excludes_other_assets`, `test_asset_id_filter_keeps_type_level_documents` |
 | RAG-06 | Ranking or reranking | SG §7 | done: RRF k=60 + asset boost; reranker measured (`docs/rag-design.md`), `test_rerank.py` |
-| RAG-07 | Source citations, correct and visible in the GUI | UC §2.3, SG §13 | doing: citations resolved only from the evidence ledger (`test_citations_only_from_ledger`); GUI display in Plan 5 |
+| RAG-07 | Source citations, correct and visible in the GUI | UC §2.3, SG §13 | done: citations resolved only from the evidence ledger (`test_citations_only_from_ledger`; `test_retrieval_event_carries_document_details`); GUI shows chips and the Sources tab (`Chip.test.tsx`, `SourcesTab.test.tsx`; e2e `procedure opens Sources at that document`); `gui-answer.png` |
 | RAG-08 | Grounded answer generation | UC §2.3 | done: every cause, consequence and action must cite E#/D# evidence (checker); `test_rag_and_mcp_in_one_run_combined_answer`, e2e acceptance |
 | RAG-09 | No-result and low-confidence handling | UC §2.3 | done: relevance cut, `low_confidence` (close or strong keyword), `test_nonsense_query_returns_no_results`, held-out eval 10/12 flagged (`test_heldout_unsupported_queries_are_mostly_flagged`) |
 | RAG-10 | Protection against instructions embedded in retrieved documents | UC §2.3, SG §17 | doing: service layer done (normalised injection screen, `test_injection.py`, `test_planted_passage_marked_suspicious_when_retrieved`); prompt wrapping and checker layers in Plan 4 |
@@ -83,9 +83,9 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| FLOW-01 | One workflow combines: NL request, MCP discovery and execution, Alarm API data, RAG, multi-step orchestration, grounded answer, GUI, tool and source traceability | UC §2.4 | doing: backend workflow done (`test_message_streams_events_in_order`, e2e acceptance); GUI in Plan 5 |
+| FLOW-01 | One workflow combines: NL request, MCP discovery and execution, Alarm API data, RAG, multi-step orchestration, grounded answer, GUI, tool and source traceability | UC §2.4 | done: backend workflow (`test_message_streams_events_in_order`, e2e acceptance) and the GUI over the same chat API (e2e `investigate shows progress then a cited answer`, `follow-up in the same conversation cites the earlier run`; `test_gui_launcher.py` scripted backend); `gui-answer.png`, `gui-drawer.png` |
 | FLOW-02 | Expected workflow: discover, resolve the asset, get alarms, metadata and related assets, correlation or priority, RAG, compare API advice with documents, cited answer with trace | UC §4 | done: e2e acceptance resolves the asset, chains MCP tools, retrieves, compares (`tests/e2e/test_acceptance.py`) |
-| FLOW-03 | **Acceptance scenario**: Boiler Feed Pump 101, 90 days. Shows asset resolution, an MCP chain, RAG, combined reasoning, citations, GUI output, the trace, and an automated e2e test | UC §7 | doing: automated e2e test passes (`test_acceptance_bfp101_90_days`); GUI output and demo in Plans 5–6 |
+| FLOW-03 | **Acceptance scenario**: Boiler Feed Pump 101, 90 days. Shows asset resolution, an MCP chain, RAG, combined reasoning, citations, GUI output, the trace, and an automated e2e test | UC §7 | doing: automated e2e test passes (`test_acceptance_bfp101_90_days`); GUI output done (answer, citations and trace in the browser; e2e `investigate shows progress then a cited answer`; `gui-answer.png`, `gui-drawer.png`). The recorded demo video is Plan 6 |
 | FLOW-04 | Handles the six example questions without hard-coding | UC §4 | done: live eval 7/7 on real Claude (`docs/evidence/live-eval-2026-12-05-claude-sonnet-5-5.md`); acceptance also passes on Opus 5.5 (`live-eval-2026-12-05-claude-opus-5-5.md`) |
 | FLOW-05 | Conflicting evidence (API advice vs manual) is detected and shown | UC §4, SG §13 | done: `consistency` rows with conflict rule in the checker; `test_conflict_flows_into_consistency_and_checker_passes`, `test_conflict_action_must_cite_procedure`, e2e conflict row |
 
@@ -93,16 +93,16 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 
 | ID | Requirement | Source | Status |
 |---|---|---|---|
-| GUI-01 | Chat interface | UC §4, §5 | todo |
-| GUI-02 | Alarm summary panel | UC §4 | todo |
-| GUI-03 | Likely causes and recommendations (structured results) | UC §4, §5 | todo |
-| GUI-04 | Document citations | UC §2.3, §4 | todo |
-| GUI-05 | Expandable MCP tool-call trace, including the tool-discovery view | UC §4, SG §18 | todo |
-| GUI-06 | Raw request and response inspection | UC §4 | todo |
-| GUI-07 | Error and retry visibility | UC §4 | todo |
-| GUI-08 | Loading, error and empty states | UC §5 | todo |
-| GUI-09 | Configuration through environment variables | UC §5 | todo |
-| GUI-10 | Responsive layout | UC §5 | todo |
+| GUI-01 | Chat interface | UC §4, §5 | done: composer, conversation and one-click Investigate (`Conversation.test.tsx` sends the composer text; `useConversation.test.tsx` investigate posts the alarm id); e2e `investigate shows progress then a cited answer`; `docs/evidence/screenshots/gui-answer.png` |
+| GUI-02 | Alarm summary panel | UC §4 | done: active alarm list with severity badge, value against limit and age (`AlarmList.test.tsx` renders rows in API order); answer summary with severity counts (`AnswerCard.test.tsx` gives every severity bar a shape, a word and a count); `gui-start.png`, `gui-answer.png` |
+| GUI-03 | Likely causes and recommendations (structured results) | UC §4, §5 | done: answer card with likely causes, confidence, actions by urgency and the conflict block (`AnswerCard.test.tsx` renders sections in the spec order, groups actions under the three urgency headings, shows the conflict block); `gui-answer.png` |
+| GUI-04 | Document citations | UC §2.3, §4 | done: citation chips E# and D# with excerpt tooltips, procedure opens Sources (`Chip.test.tsx`, `SourcesTab.test.tsx` groups passages with doc id, revision, score; e2e `procedure opens Sources at that document`); `gui-answer.png` |
+| GUI-05 | Expandable MCP tool-call trace, including the tool-discovery view | UC §4, SG §18 | done: trace drawer with expandable steps and a Tools tab for discovery (`TraceDrawer.test.tsx` opens at a target row, closes on Esc; `ToolsTab.test.tsx` lists the tools; e2e `chip opens the drawer at its step with raw request and response`, `tools tab lists discovered tools`); `gui-drawer.png` |
+| GUI-06 | Raw request and response inspection | UC §4 | done: each step shows Request, Response and Raw upstream records, copy button, 8 KB truncation note (`TraceDrawer.test.tsx` opens with Request, Response and Raw upstream records; copies a block; notes truncation); `gui-drawer.png` |
+| GUI-07 | Error and retry visibility | UC §4 | done: failed steps show the error word and retry badge, and the answer shows a partial banner (`TraceDrawer.test.tsx` shows the retry badge and the error word; `RunProgress.test.tsx` notes failed steps; e2e `tool error shows retries and a partial answer`). Retries show after the call ends, not live |
+| GUI-08 | Loading, error and empty states | UC §5 | done: skeleton rows, empty states, error banners with Retry (`AlarmList.test.tsx` skeleton, empty and Retry tests; `Conversation.test.tsx` shows the error with Retry; `ToolsTab.test.tsx` spinner and degraded message); `gui-start.png` |
+| GUI-09 | Configuration through environment variables | UC §5 | done: runtime `config.js` (`GUI_API_BASE_URL`), dev proxy `GUI_BACKEND_URL`, both in `.env.example` (`config.test.ts`; `test_env_example_documents_every_backend_setting`); no secrets in the bundle |
+| GUI-10 | Responsive layout | UC §5 | done: three layouts (wide, medium sheet, narrow tabs), 32 px and 44 px hit areas, axe clean (`App.test.tsx` narrow tabs and medium sheet; e2e `narrow layout has no sideways scroll`, `no serious accessibility violations`, `chip hit area is 32px on wide and 44px on narrow`); `gui-narrow-answer.png` |
 
 ## TEST: Tests (UC §5; SG §13, §26)
 

@@ -32,3 +32,9 @@ Thumbs.db
 
 # Local browser-check artifacts
 .playwright-mcp/
+
+# Frontend
+apps/frontend/node_modules/
+apps/frontend/dist/
+apps/frontend/test-results/
+apps/frontend/playwright-report/

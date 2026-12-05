@@ -642,6 +642,8 @@ generated from the JSON Schema, so the two sides can't drift.
 
 ### 9.1 Layout (desktop, ≥1280 px)
 
+> Replaced by `docs/superpowers/specs/2026-12-05-gui-design.md` (answer first, trace in a drawer; see DD-10). The three-column layout below is kept for history.
+
 ```
 ┌──────────────────────────────────────────────────────────────────────────────┐
 │ Alarm Investigation Copilot          site ▾   ● MCP 12 tools  ● Index ready  │
