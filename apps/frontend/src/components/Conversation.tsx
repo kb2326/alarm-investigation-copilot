@@ -1,0 +1,85 @@
+import { useState, type FormEvent } from "react";
+import type { ConversationState } from "../state/runReducer";
+import { AnswerCard } from "./AnswerCard";
+import { announcement, RunProgress, type TraceTarget } from "./RunProgress";
+import styles from "./Conversation.module.css";
+
+export interface ConversationProps {
+  state: ConversationState;
+  busy: boolean;
+  onSend: (text: string) => void;
+  onRetry: () => void;
+  onReset: () => void;
+  onOpenTrace: (target?: TraceTarget) => void;
+}
+
+export function Conversation({
+  state,
+  busy,
+  onSend,
+  onRetry,
+  onReset,
+  onOpenTrace,
+}: ConversationProps) {
+  const [text, setText] = useState("");
+  const lastRun = state.runs[state.runs.length - 1];
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed || busy) return;
+    onSend(trimmed);
+    setText("");
+  }
+
+  return (
+    <div className={styles.conversation}>
+      <div className={styles.live} aria-live="polite">
+        {announcement(lastRun)}
+      </div>
+      <div className={styles.toolbar}>
+        <button type="button" onClick={onReset}>
+          New investigation
+        </button>
+      </div>
+      <div className={styles.messages}>
+        {state.runs.length === 0 && (
+          <p className={styles.hint}>Pick an alarm and press Investigate, or ask a question</p>
+        )}
+        {state.runs.map((run, index) => (
+          <section key={run.runId || `pending-${index}`} className={styles.turn}>
+            <p className={styles.question}>{run.question}</p>
+            {run.status === "running" ? (
+              <RunProgress run={run} onOpenTrace={onOpenTrace} announce={false} />
+            ) : (
+              <AnswerCard run={run} runIndex={index} onOpenTrace={onOpenTrace} />
+            )}
+            {run.status !== "running" && run.error && (
+              <div className={styles.error} role="alert">
+                <p>{run.error.message}</p>
+                <button type="button" disabled={busy} onClick={onRetry}>
+                  Retry
+                </button>
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
+      <form className={styles.composer} onSubmit={submit}>
+        <label htmlFor="composer-input" className={styles.label}>
+          Ask a follow-up
+        </label>
+        <input
+          id="composer-input"
+          className={styles.input}
+          value={text}
+          disabled={busy}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button type="submit" disabled={busy}>
+          Send
+        </button>
+      </form>
+    </div>
+  );
+}

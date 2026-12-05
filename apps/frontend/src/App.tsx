@@ -1,25 +1,37 @@
 import { useState } from "react";
+import { AlarmList } from "./components/AlarmList";
 import { AppShell } from "./components/AppShell";
+import { Conversation } from "./components/Conversation";
+import { useAlarms } from "./state/useAlarms";
+import { useConversation } from "./state/useConversation";
 
 /**
- * Composes the three regions. Later tasks replace the placeholders: AlarmList (alarms),
- * Conversation (conversation) and TraceDrawer (drawer), and call setDrawerOpen from the
- * "Trace" button on an answer.
+ * Composes the three regions. The trace drawer arrives in Task 9; until then the drawer slot is
+ * a placeholder and any trace link only opens it.
  */
 export default function App() {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const conversation = useConversation();
+  const alarms = useAlarms();
   return (
     <AppShell
       drawerOpen={drawerOpen}
-      alarmCount={0}
-      alarms={<p>Alarm list goes here.</p>}
+      alarmCount={alarms.data?.alarms.length ?? 0}
+      alarms={
+        <AlarmList
+          onInvestigate={(a) => void conversation.investigate(a)}
+          disabled={conversation.busy}
+        />
+      }
       conversation={
-        <>
-          <p>Conversation goes here.</p>
-          <button type="button" onClick={() => setDrawerOpen(true)}>
-            Open trace
-          </button>
-        </>
+        <Conversation
+          state={conversation.state}
+          busy={conversation.busy}
+          onSend={(text) => void conversation.send(text)}
+          onRetry={() => void conversation.retry()}
+          onReset={conversation.reset}
+          onOpenTrace={() => setDrawerOpen(true)}
+        />
       }
       drawer={
         <>

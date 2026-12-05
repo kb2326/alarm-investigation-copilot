@@ -1,0 +1,105 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import type { Answer } from "../api/contracts";
+import type { ConversationState, RunState } from "../state/runReducer";
+import { Conversation } from "./Conversation";
+
+function run(overrides: Partial<RunState> = {}): RunState {
+  return {
+    runId: "r1",
+    question: "Why is BFP-101 tripping?",
+    steps: [],
+    retrievals: [],
+    modelTurns: [],
+    checker: [],
+    status: "running",
+    ...overrides,
+  };
+}
+
+function setup(state: ConversationState, busy = false) {
+  const handlers = {
+    onSend: vi.fn(),
+    onRetry: vi.fn(),
+    onReset: vi.fn(),
+    onOpenTrace: vi.fn(),
+  };
+  render(<Conversation state={state} busy={busy} {...handlers} />);
+  return handlers;
+}
+
+describe("Conversation", () => {
+  it("shows the first-visit hint when there are no runs", () => {
+    setup({ runs: [] });
+    expect(
+      screen.getByText("Pick an alarm and press Investigate, or ask a question"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the question and the progress block while running", () => {
+    setup({ runs: [run()] }, true);
+    expect(screen.getByText("Why is BFP-101 tripping?")).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
+    expect(screen.queryByText("Pick an alarm and press Investigate, or ask a question")).toBeNull();
+  });
+
+  it("shows the answer instead of progress when the run is done", () => {
+    const answer = { card: { what_we_saw: "Strainer fouling seen" } } as unknown as Answer;
+    setup({ runs: [run({ status: "complete", answer })] });
+    expect(screen.getByText("Strainer fouling seen")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+
+  it("announces Answer ready in a persistent live region", () => {
+    const answer = { card: { what_we_saw: "x" } } as unknown as Answer;
+    const { container } = render(
+      <Conversation
+        state={{ runs: [run({ status: "complete", answer })] }}
+        busy={false}
+        onSend={() => {}}
+        onRetry={() => {}}
+        onReset={() => {}}
+        onOpenTrace={() => {}}
+      />,
+    );
+    expect(container.querySelectorAll("[aria-live='polite']")).toHaveLength(1);
+    expect(container.querySelector("[aria-live='polite']")).toHaveTextContent("Answer ready");
+  });
+
+  it("shows the error with Retry that re-sends", async () => {
+    const h = setup({
+      runs: [run({ status: "failed", error: { message: "Backend unreachable", retryable: true } })],
+    });
+    expect(screen.getByText("Backend unreachable")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(h.onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends the composer text and clears it", async () => {
+    const h = setup({ runs: [] });
+    const box = screen.getByLabelText("Ask a follow-up");
+    await userEvent.type(box, "what about BFP-102?");
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(h.onSend).toHaveBeenCalledWith("what about BFP-102?");
+    expect(box).toHaveValue("");
+  });
+
+  it("does not send an empty message", async () => {
+    const h = setup({ runs: [] });
+    await userEvent.click(screen.getByRole("button", { name: "Send" }));
+    expect(h.onSend).not.toHaveBeenCalled();
+  });
+
+  it("disables the composer and Send while busy", () => {
+    setup({ runs: [run()] }, true);
+    expect(screen.getByLabelText("Ask a follow-up")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+  });
+
+  it("New investigation resets", async () => {
+    const h = setup({ runs: [run({ status: "complete" })] });
+    await userEvent.click(screen.getByRole("button", { name: "New investigation" }));
+    expect(h.onReset).toHaveBeenCalledTimes(1);
+  });
+});

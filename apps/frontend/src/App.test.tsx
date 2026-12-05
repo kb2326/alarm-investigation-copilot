@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as client from "./api/client";
 import App from "./App";
+import { makeAlarmList } from "./test/alarms";
 import { mockMatchMedia } from "./test/matchMedia";
 
 function renderApp() {
@@ -16,6 +17,7 @@ function renderApp() {
 }
 
 beforeEach(() => {
+  vi.spyOn(client, "getAlarms").mockResolvedValue(makeAlarmList([]));
   vi.spyOn(client, "getHealth").mockResolvedValue({
     status: "ok",
     llm: { provider: "anthropic", model: "m", configured: true },
