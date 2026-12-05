@@ -51,11 +51,46 @@ describe("App shell", () => {
     expect(screen.getByRole("complementary", { name: "Alarms" })).toBeVisible();
   });
 
+  it("keeps header and tabs in one row so the body gets the constrained row (narrow)", () => {
+    mockMatchMedia(360);
+    const { container } = renderApp();
+    const shell = container.firstElementChild as HTMLElement;
+    expect(shell).toHaveAttribute("data-layout", "narrow");
+    expect(shell.children).toHaveLength(2);
+    const top = shell.children[0] as HTMLElement;
+    expect(top).toContainElement(screen.getByRole("banner"));
+    expect(top).toContainElement(screen.getByRole("tablist"));
+  });
+
+  it("wires tabs to mounted tabpanels and switches with the arrow keys", async () => {
+    mockMatchMedia(360);
+    renderApp();
+    const tabs = screen.getAllByRole("tab");
+    for (const tab of tabs) {
+      const id = tab.getAttribute("aria-controls") ?? "";
+      const panel = document.getElementById(id);
+      expect(panel).not.toBeNull();
+      expect(panel).toHaveAttribute("role", "tabpanel");
+      expect(panel).toHaveAttribute("aria-labelledby", tab.id);
+    }
+    const [alarms, investigation] = tabs as [HTMLElement, HTMLElement];
+    expect(investigation).toHaveAttribute("tabindex", "0");
+    expect(alarms).toHaveAttribute("tabindex", "-1");
+    investigation.focus();
+    await userEvent.keyboard("{ArrowLeft}");
+    expect(alarms).toHaveAttribute("aria-selected", "true");
+    expect(alarms).toHaveFocus();
+    await userEvent.keyboard("{ArrowRight}");
+    expect(investigation).toHaveAttribute("aria-selected", "true");
+    expect(investigation).toHaveFocus();
+  });
+
   it("toggles the alarm side sheet from the header button on a medium screen", async () => {
     mockMatchMedia(1000);
     renderApp();
     expect(screen.queryByRole("complementary", { name: "Alarms" })).toBeNull();
     const button = screen.getByRole("button", { name: "Alarms (0)" });
+    expect(document.getElementById(button.getAttribute("aria-controls") ?? "")).not.toBeNull();
     expect(button).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");

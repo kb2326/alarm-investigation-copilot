@@ -5,6 +5,10 @@
   background: var(--bg);
 }
 
+.top {
+  min-width: 0;
+}
+
 .header {
   display: flex;
   flex-wrap: wrap;
@@ -53,6 +57,18 @@
   display: grid;
   min-height: 0;
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+}
+
+.panel[hidden] {
+  display: none;
 }
 
 .wide {

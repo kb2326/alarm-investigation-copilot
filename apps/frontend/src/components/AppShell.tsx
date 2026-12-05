@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useMediaQuery } from "../state/useMediaQuery";
 import styles from "../App.module.css";
 import { StatusChips } from "./StatusChips";
@@ -32,59 +32,101 @@ export function AppShell({
   const [tab, setTab] = useState<"alarms" | "investigation">("investigation");
   const mode = wide ? "wide" : narrow ? "narrow" : "medium";
 
-  const showAlarms =
-    mode === "wide" || (mode === "medium" && sheetOpen) || (mode === "narrow" && tab === "alarms");
-  const showConversation = mode !== "narrow" || tab === "investigation";
+  const tabIds = ["alarms", "investigation"] as const;
+
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const next = tabIds[(tabIds.indexOf(tab) + step + tabIds.length) % tabIds.length] ?? tab;
+    setTab(next);
+    document.getElementById(`tab-${next}`)?.focus();
+  }
+
+  // Both regions stay mounted so aria-controls always points at a real element; the
+  // inactive one is hidden (which also removes it from the accessibility tree).
+  const alarmsRegion = (
+    <aside
+      id="alarms-region"
+      aria-label="Alarms"
+      className={styles.alarms}
+      hidden={mode === "medium" && !sheetOpen}
+    >
+      {alarms}
+    </aside>
+  );
+  const conversationRegion = (
+    <main id="investigation-region" aria-label="Investigation" className={styles.conversation}>
+      {conversation}
+    </main>
+  );
 
   return (
-    <div className={styles.shell}>
-      <header className={styles.header}>
-        <h1 className={styles.title}>Alarm Investigation Copilot</h1>
-        {mode === "medium" && (
-          <button
-            type="button"
-            className={styles.toggle}
-            aria-expanded={sheetOpen}
-            aria-controls="alarms-region"
-            onClick={() => setSheetOpen((open) => !open)}
-          >
-            Alarms ({alarmCount})
-          </button>
-        )}
-        <StatusChips />
-      </header>
-      {mode === "narrow" && (
-        <div role="tablist" aria-label="View" className={styles.tabs}>
-          {(["alarms", "investigation"] as const).map((id) => (
+    <div className={styles.shell} data-layout={mode}>
+      <div className={styles.top}>
+        <header className={styles.header}>
+          <h1 className={styles.title}>Alarm Investigation Copilot</h1>
+          {mode === "medium" && (
             <button
-              key={id}
               type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={tab === id}
-              aria-controls={id === "alarms" ? "alarms-region" : "investigation-region"}
-              className={styles.tab}
-              onClick={() => setTab(id)}
+              className={styles.toggle}
+              aria-expanded={sheetOpen}
+              aria-controls="alarms-region"
+              onClick={() => setSheetOpen((open) => !open)}
             >
-              {id === "alarms" ? "Alarms" : "Investigation"}
+              Alarms ({alarmCount})
             </button>
-          ))}
-        </div>
-      )}
-      <div className={`${styles.body} ${styles[mode]}`}>
-        {showAlarms && (
-          <aside id="alarms-region" aria-label="Alarms" className={styles.alarms}>
-            {alarms}
-          </aside>
+          )}
+          <StatusChips />
+        </header>
+        {mode === "narrow" && (
+          <div role="tablist" aria-label="View" className={styles.tabs}>
+            {tabIds.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={`panel-${id}`}
+                tabIndex={tab === id ? 0 : -1}
+                className={styles.tab}
+                onClick={() => setTab(id)}
+                onKeyDown={onTabKeyDown}
+              >
+                {id === "alarms" ? "Alarms" : "Investigation"}
+              </button>
+            ))}
+          </div>
         )}
-        {showConversation && (
-          <main
-            id="investigation-region"
-            aria-label="Investigation"
-            className={styles.conversation}
-          >
-            {conversation}
-          </main>
+      </div>
+      <div className={`${styles.body} ${styles[mode]}`}>
+        {mode === "narrow" ? (
+          <>
+            <div
+              role="tabpanel"
+              id="panel-alarms"
+              aria-labelledby="tab-alarms"
+              className={styles.panel}
+              hidden={tab !== "alarms"}
+            >
+              {alarmsRegion}
+            </div>
+            <div
+              role="tabpanel"
+              id="panel-investigation"
+              aria-labelledby="tab-investigation"
+              className={styles.panel}
+              hidden={tab !== "investigation"}
+            >
+              {conversationRegion}
+            </div>
+          </>
+        ) : (
+          <>
+            {alarmsRegion}
+            {conversationRegion}
+          </>
         )}
         {drawerOpen && (
           <section aria-label="Trace" className={styles.drawer}>
