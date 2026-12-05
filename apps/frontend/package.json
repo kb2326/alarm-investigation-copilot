@@ -16,6 +16,7 @@
     "gen:types": "json2ts -i src/api/contracts.schema.json -o src/api/contracts.ts --no-additionalProperties --no-style.singleQuote --style.printWidth=100 --no-format",
     "check:types": "npm run gen:types && prettier --write src/api/contracts.ts && git --no-pager diff --exit-code src/api/contracts.ts",
     "e2e": "playwright test",
+    "diagram": "node scripts/render-diagram.mjs",
     "shots": "node -e \"process.env.SHOTS='1';process.exit(require('child_process').spawnSync('npx',['playwright','test','-g','screenshots'],{stdio:'inherit',shell:true,env:process.env}).status)\""
   },
   "dependencies": {

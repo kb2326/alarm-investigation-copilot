@@ -21,6 +21,16 @@ next to a full **tool trace**.
 
 ## Architecture
 
+[![Request flow: GUI, Chat API, guided agent loop, tool registry, MCP path and RAG path](docs/architecture-diagram.png)](docs/architecture-diagram.svg)
+
+Every request runs through the guided agent. It reaches both data sources through one tool
+registry: alarm data through the MCP client and our MCP server (red), and manuals through the
+retriever over the hybrid index. The numbers match the request flow in
+[`docs/architecture.md`](docs/architecture.md), which also covers the components, trace ids and
+degraded paths. The diagram is also available as [SVG](docs/architecture-diagram.svg).
+
+The same flow as a Mermaid chart:
+
 ```mermaid
 flowchart TB
     U([Operator / engineer]) --> GUI[React GUI]
