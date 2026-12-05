@@ -157,3 +157,22 @@ describe("Conversation", () => {
     expect(h.onReset).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("Conversation plan line", () => {
+  it("keeps the plan line above the answer after the run finishes", async () => {
+    const answer = answerWith({});
+    setup({
+      runs: [
+        run({
+          status: "complete",
+          answer,
+          plan: { intent: "check the pump", steps: ["read alarms", "find procedure"] },
+        }),
+      ],
+    });
+    const toggle = screen.getByRole("button", { name: /Plan: check the pump \(2 steps\)/ });
+    await userEvent.click(toggle);
+    expect(screen.getByText("read alarms")).toBeInTheDocument();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+  });
+});

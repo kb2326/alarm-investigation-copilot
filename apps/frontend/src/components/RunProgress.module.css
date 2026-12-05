@@ -94,3 +94,9 @@
   font-size: var(--text-small);
   text-decoration: underline;
 }
+
+.planBlock {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

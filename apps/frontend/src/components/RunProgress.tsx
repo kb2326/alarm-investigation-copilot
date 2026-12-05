@@ -17,8 +17,34 @@ export interface RunProgressProps {
   announce?: boolean;
 }
 
-export function RunProgress({ run, onOpenTrace, announce = true }: RunProgressProps) {
+/** "Plan: <intent> (n steps)" disclosure; shown while running and kept above the answer. */
+export function PlanLine({ run }: { run: RunState }) {
   const [open, setOpen] = useState(false);
+  if (!run.plan) return null;
+  const total = run.plan.steps.length;
+  return (
+    <div className={styles.planBlock}>
+      <button
+        type="button"
+        className={styles.plan}
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span aria-hidden="true">{open ? "▾" : "▸"} </span>
+        Plan: {run.plan.intent} ({total} {total === 1 ? "step" : "steps"})
+      </button>
+      {open && (
+        <ol className={styles.steps}>
+          {run.plan.steps.map((s, i) => (
+            <li key={i}>{s}</li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+export function RunProgress({ run, onOpenTrace, announce = true }: RunProgressProps) {
   const total = run.plan?.steps.length ?? 0;
   const done = Math.min(run.steps.filter((s) => s.status !== "running").length, total || Infinity);
   const failed = errorCount(run);
@@ -33,26 +59,7 @@ export function RunProgress({ run, onOpenTrace, announce = true }: RunProgressPr
           {announcement(run)}
         </div>
       )}
-      {run.plan && (
-        <>
-          <button
-            type="button"
-            className={styles.plan}
-            aria-expanded={open}
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span aria-hidden="true">{open ? "▾" : "▸"} </span>
-            Plan: {run.plan.intent} ({total} {total === 1 ? "step" : "steps"})
-          </button>
-          {open && (
-            <ol className={styles.steps}>
-              {run.plan.steps.map((s, i) => (
-                <li key={i}>{s}</li>
-              ))}
-            </ol>
-          )}
-        </>
-      )}
+      <PlanLine run={run} />
       <div className={styles.line}>
         <span className={styles.text}>{progressText(run)}</span>
         <span className={styles.count}>{count}</span>

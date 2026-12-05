@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ConversationState } from "../state/runReducer";
 import { AnswerCard } from "./AnswerCard";
 import type { TraceTarget } from "../state/trace";
-import { announcement, RunProgress } from "./RunProgress";
+import { announcement, PlanLine, RunProgress } from "./RunProgress";
 import styles from "./Conversation.module.css";
 
 export interface ConversationProps {
@@ -61,12 +61,15 @@ export function Conversation({
             {run.status === "running" ? (
               <RunProgress run={run} onOpenTrace={onOpenTrace} announce={false} />
             ) : (
-              <AnswerCard
-                run={run}
-                runIndex={index}
-                conversation={state}
-                onOpenTrace={onOpenTrace}
-              />
+              <>
+                <PlanLine run={run} />
+                <AnswerCard
+                  run={run}
+                  runIndex={index}
+                  conversation={state}
+                  onOpenTrace={onOpenTrace}
+                />
+              </>
             )}
             {run.status !== "running" && run.error && (
               <div className={styles.error} role="alert">

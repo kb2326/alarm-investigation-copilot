@@ -18,19 +18,14 @@ async function investigate(page: Page) {
 
 test("investigate shows progress then a cited answer", async ({ page }) => {
   await start(page);
-  // The scripted model answers instantly, so watch the DOM for the transient plan line.
-  await page.evaluate(() => {
-    const w = window as unknown as { sawPlan: boolean };
-    w.sawPlan = false;
-    new MutationObserver(() => {
-      if (document.body.innerText.includes("Plan:")) w.sawPlan = true;
-    }).observe(document.body, { childList: true, subtree: true, characterData: true });
-  });
   await page.getByRole("button", { name: ROW }).click();
   await expect(page.getByRole("heading", { name: "What we saw" })).toBeVisible({
     timeout: 30_000,
   });
-  expect(await page.evaluate(() => (window as unknown as { sawPlan: boolean }).sawPlan)).toBe(true);
+  const plan = page.getByRole("button", { name: /Plan:/ });
+  await expect(plan).toBeVisible();
+  await plan.click();
+  await expect(page.getByRole("listitem").filter({ hasText: /\S/ }).first()).toBeVisible();
   await expect(page.getByText("Conflict", { exact: true }).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /^Trace \(/ }).first()).toBeVisible();
 });
