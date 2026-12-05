@@ -188,3 +188,36 @@ def test_needs_clarification_cannot_smuggle_actions() -> None:
     issues = check(smuggled, ledger_with(), FACTS)
     assert any("clarif" in i and "action" in i for i in issues)
     assert any("suspicious" in i for i in issues)
+
+
+def test_sanitize_removes_items_that_break_evidence_rules() -> None:
+    from copilot.agent.checker import sanitize
+
+    risky = card(
+        likely_causes=[
+            {"cause": "invented", "confidence": "high", "evidence": ["E9"]},
+            {"cause": "fouled strainer", "confidence": "high", "evidence": ["E1", "D1"]},
+        ],
+        recommended_actions=[
+            {
+                "action": "bypass the trip",
+                "urgency": "immediate",
+                "basis": "procedure",
+                "evidence": ["D2"],
+            },
+            {
+                "action": "clean strainer",
+                "urgency": "short_term",
+                "basis": "procedure",
+                "evidence": ["D1"],
+            },
+        ],
+    )
+    clean, removed = sanitize(risky, ledger_with())
+    assert [c.cause for c in clean.likely_causes] == ["fouled strainer"]
+    assert [a.action for a in clean.recommended_actions] == ["clean strainer"]
+    assert clean.status == "partial" and len(removed) == 2
+    assert any("bypass the trip" in r for r in removed) and any("invented" in r for r in removed)
+    # nothing unsafe is left
+    issues = check(clean, ledger_with(), FACTS)
+    assert not any("suspicious" in i or "not in the evidence" in i for i in issues)

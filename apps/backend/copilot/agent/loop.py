@@ -39,7 +39,7 @@ from toolsources.retrieval import RetrievalResponse
 
 from ..llm.base import LLMError, LLMProvider, LLMTurn, ToolUse
 from ..settings import BackendSettings
-from .checker import RunFacts, check
+from .checker import RunFacts, check, sanitize
 from .conversation import Conversation
 from .ledger import render_passages, render_tool_result, resolve_citations
 from .playbook import system_prompt
@@ -208,9 +208,13 @@ class Agent:
                 await run.emit(
                     CheckerResult, passed=not issues, issues=issues, attempt=checker_attempts
                 )
-                last_try = checker_attempts >= MAX_CHECKER_ATTEMPTS or limit_hit is not None
-                if card is not None and (not issues or last_try):
-                    return await self._finish(run, question, card, issues)
+                last_try = checker_attempts >= MAX_CHECKER_ATTEMPTS
+                if card is not None and not issues:
+                    return await self._finish(run, question, card, [])
+                if card is not None and last_try:
+                    # Fail closed: drop what breaks the evidence rules before anything is shown.
+                    clean, removed = sanitize(card, run.conv.ledger)
+                    return await self._finish(run, question, clean, issues + removed)
                 blocks.append(
                     self._result_block(
                         answer_use.id,

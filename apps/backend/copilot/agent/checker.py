@@ -96,3 +96,53 @@ def check(card: AnswerCard, ledger: Ledger, facts: RunFacts) -> list[str]:
         why = "a tool failed" if facts.failed_tools else "retrieval was low-confidence"
         issues.append(f"status cannot be complete because {why}; use partial")
     return issues
+
+
+def sanitize(card: AnswerCard, ledger: Ledger) -> tuple[AnswerCard, list[str]]:
+    """Remove everything that breaks the evidence rules, for an answer that failed the checks
+    twice: causes, consequence, actions and comparisons citing ids that were never retrieved, and
+    actions resting only on suspicious passages. Security rules fail closed: such items are never
+    shown, only reported. Returns the cleaned card (status partial if anything was removed) and
+    a note per removed item."""
+    suspicious = ledger.suspicious_ids()
+    removed: list[str] = []
+
+    def known(evidence: list[str]) -> bool:
+        return bool(evidence) and all(ledger.has(e) for e in evidence)
+
+    causes = []
+    for c in card.likely_causes:
+        if known(c.evidence):
+            causes.append(c)
+        else:
+            removed.append(f"removed cause '{c.cause}': cites evidence that was never retrieved")
+    actions = []
+    for a in card.recommended_actions:
+        if not known(a.evidence):
+            removed.append(f"removed action '{a.action}': cites evidence that was never retrieved")
+        elif all(e in suspicious for e in a.evidence):
+            removed.append(f"removed action '{a.action}': supported only by suspicious passages")
+        else:
+            actions.append(a)
+    rows = []
+    for row in card.consistency:
+        if known(row.evidence):
+            rows.append(row)
+        else:
+            removed.append(f"removed comparison '{row.api_recommendation}': unknown evidence")
+    consequence = card.consequence
+    if consequence is not None and not known(consequence.evidence):
+        removed.append("removed consequence: cites evidence that was never retrieved")
+        consequence = None
+    if not removed:
+        return card, []
+    clean = card.model_copy(
+        update={
+            "likely_causes": causes,
+            "recommended_actions": actions,
+            "consistency": rows,
+            "consequence": consequence,
+            "status": "partial",
+        }
+    )
+    return clean, removed

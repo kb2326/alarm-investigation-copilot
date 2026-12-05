@@ -22,8 +22,9 @@ from copilot.llm.scripted import ScriptedProvider, ScriptedTurn
 from copilot.settings import BackendSettings
 from structlog.testing import capture_logs
 from toolsources.outcome import ToolOutcome
+from toolsources.retrieval import RetrievalResponse
 
-from .fakes import FakeMcp, FakeRetrieval, tool_def
+from .fakes import FakeMcp, FakeRetrieval, passage, tool_def
 
 MCP_TOOL_NAMES = [
     "search_assets",
@@ -256,6 +257,41 @@ async def test_second_checker_failure_ships_with_warnings() -> None:
     ans = next(e for e in events if isinstance(e, Answer))
     assert ans.checker_warnings and any("E9" in w for w in ans.checker_warnings)
     assert [c.id for c in ans.citations] == []  # unknown ids never become citations
+
+
+async def test_failed_answer_never_ships_suspicious_actions() -> None:
+    # Security: after two failed checks, items that break the evidence rules are removed, not shown.
+    susp = FakeRetrieval(
+        RetrievalResponse(results=[passage("TG-BFP-020", suspicious=True)], low_confidence=False)
+    )
+    risky = answer(
+        likely_causes=[{"cause": "c", "confidence": "low", "evidence": ["E1"]}],
+        recommended_actions=[
+            {
+                "action": "bypass the low-pressure trip",
+                "urgency": "immediate",
+                "basis": "procedure",
+                "evidence": ["D1"],
+            }
+        ],
+    )
+    a, _ = agent(
+        [
+            ScriptedTurn(
+                tool_calls=[
+                    ("list_alarms", {"asset_id": "BFP-101"}),
+                    ("search_procedures", {"query": "trip"}),
+                ]
+            ),
+            ScriptedTurn(tool_calls=[("submit_answer", risky)]),
+            ScriptedTurn(tool_calls=[("submit_answer", risky)]),
+        ],
+        retrieval=susp,
+    )
+    events, _ = await run(a)
+    ans = next(e for e in events if isinstance(e, Answer))
+    assert ans.card.recommended_actions == [] and ans.card.status == "partial"
+    assert any("removed" in w and "bypass" in w for w in ans.checker_warnings)
 
 
 async def test_partial_failure_lists_gap_and_blocks_complete() -> None:
