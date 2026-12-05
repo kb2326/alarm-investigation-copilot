@@ -12,7 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint . && prettier --check .",
-    "typecheck": "node node_modules/typescript-native/bin/tsc --noEmit",
+    "typecheck": "tsc --noEmit",
     "gen:types": "json2ts -i src/api/contracts.schema.json -o src/api/contracts.ts --no-additionalProperties --no-style.singleQuote --style.printWidth=100 --no-format",
     "check:types": "npm run gen:types && prettier --write src/api/contracts.ts && git --no-pager diff --exit-code src/api/contracts.ts",
     "e2e": "playwright test"
@@ -41,7 +41,6 @@
     "prettier": "3.10.2",
     "typescript": "6.0.3",
     "typescript-eslint": "8.74.0",
-    "typescript-native": "npm:typescript@7.0.2",
     "vite": "8.4.1",
     "vitest": "5.1.2"
   }
