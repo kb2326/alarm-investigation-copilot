@@ -511,10 +511,13 @@ async def test_events_sequence_and_obs_fields_logged() -> None:
                     )
                 ]
             ),
-        ]
+        ],
+        llm_api_key="sk-ant-should-never-be-logged",
+        mcp_server_token="mcp-token-should-never-be-logged",
     )
     with capture_logs() as logs:
         events, _ = await run(a)
+    assert "should-never-be-logged" not in str(logs)  # OBS-02: no secrets in logs
     tool_logs = [e for e in logs if e["event"] == "tool_call"]
     mcp_log = next(e for e in tool_logs if e["mcp_tool"] == "list_alarms")
     for f in (

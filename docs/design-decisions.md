@@ -142,3 +142,47 @@ Each entry gives the decision, the options considered, and the reason. The resea
   (RRF); the OWASP LLM Prompt Injection Prevention Cheat Sheet; the BGE model card. All are listed
   in `docs/research-notes.md`.
 
+
+## DD-09: Agent design: our own provider-neutral loop, a deterministic checker, structural evals (2026-12-05)
+
+- **Options for the agent loop:**
+  1. the Anthropic SDK's beta tool runner (`client.beta.messages.tool_runner`)
+  2. an agent framework: LangGraph with `langchain[mcp]`, or Google ADK with `McpToolset`
+  3. Claude Managed Agents
+  4. a small loop of our own behind an `LLMProvider` interface
+- **Decision:** option 4. We use a framework only if it passes cleanly; otherwise we write our
+  own Python.
+  - **The tool runner** is the loop itself, and it lives inside one vendor's SDK, so it can't
+    meet CLI-13 (replaceable LLM provider). The official guidance itself lists "control flow
+    that doesn't fit the runner's hooks" as a reason for a manual loop. We kept its lessons in
+    `AnthropicProvider`: stop-reason handling, one user message per turn's tool results,
+    `tool_choice` auto, `strict` schemas, prompt caching, SDK retries.
+  - **The frameworks can be used, but neither passes cleanly.** Neither carries our trace
+    context into MCP requests (MCP-09) or keeps the raw upstream records (GUI-06) out of the box.
+    Both would need custom MCP code plus a heavy dependency stack, to give us memory, sessions and
+    streaming that are small to write for one agent.
+  - **Managed Agents** run the loop in Anthropic's sandbox. The brief asks us to build and show
+    the orchestration, the MCP client and the trace.
+- **How the loop stays a planner, not a script (CLI-12):** the playbook (system prompt) says what
+  good evidence looks like and names no asset, alarm or question. The model picks tools from the
+  schemas discovered at runtime. A test checks that the playbook stays free of examples.
+- **Answers are checked by code, not by another model:** `submit_answer` is a strict tool whose
+  schema is the `AnswerCard`. A deterministic checker enforces the evidence rules: cited ids
+  exist; every cause and action cites evidence; when API advice and procedures are both present,
+  they are compared and a conflict follows the procedure; never act on a suspicious passage
+  alone; failed sources are listed as gaps. It hands a failed check back to the model once. If
+  the check fails again, `sanitize()` removes whatever breaks the rules before anything ships
+  (fail closed).
+- **Observability:** JSON logs carry the OBS-01 fields with explicit request, trace and
+  conversation ids. Trace ids are W3C-compatible and travel into MCP `_meta` and retrieval
+  headers. OpenTelemetry export is an optional later step, not needed by the brief.
+- **Evals:** offline and free by default, using a scripted model over the real services (the
+  end-to-end acceptance test runs in CI). The live eval (`make test-live`) runs real Claude on the
+  acceptance scenario plus the six example questions. It scores structure, not wording (checker
+  passed, citations resolve, the story's tools were used, the conflict is flagged, at least 3
+  distinct tool paths) and writes a report with the model, tokens and estimated cost per
+  question. It is excluded from the normal run so it never spends credit by accident.
+- **Sources:** the Claude API tool-use docs ("Tool Runner vs Manual Loop"), the Anthropic Python
+  SDK, the LangChain MCP docs, the archived langchain-mcp-adapters repo, the ADK docs (MCP tools,
+  callbacks, Anthropic models), Claude API pricing (checked 2026-12-05). The details and versions
+  are in `docs/research-notes.md`.

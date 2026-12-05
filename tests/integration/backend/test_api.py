@@ -168,3 +168,20 @@ def test_llm_not_configured_returns_clear_error() -> None:
     conv = c.post("/api/conversations").json()["conversation_id"]
     r = c.post(f"/api/conversations/{conv}/messages", json={"text": "hi"})
     assert r.status_code == 503 and "LLM_API_KEY" in r.json()["error"]["message"]
+
+
+def test_env_example_documents_every_backend_setting() -> None:
+    """CFG: every variable the backend reads is in .env.example (and so documented)."""
+    import re
+    from pathlib import Path
+
+    env_example = (Path(__file__).resolve().parents[3] / ".env.example").read_text(encoding="utf-8")
+    names = [
+        n
+        for f in BackendSettings.model_fields.values()
+        for n in getattr(f.validation_alias, "choices", [])
+        if isinstance(n, str) and re.fullmatch(r"[A-Z_]+", n)
+    ]
+    assert len(names) == len(BackendSettings.model_fields)
+    for n in names:
+        assert f"{n}=" in env_example, f".env.example misses {n}"
