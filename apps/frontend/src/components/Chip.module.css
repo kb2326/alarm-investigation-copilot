@@ -9,7 +9,9 @@
 }
 
 .chip {
-  min-height: 24px;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
   padding: 0 var(--space-2);
   border: 1px solid var(--accent);
   border-radius: 999px;

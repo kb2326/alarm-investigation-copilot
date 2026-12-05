@@ -35,8 +35,7 @@ export function Chip({ id, citations, onOpen, resolvable = false, suspicious = f
       <button
         type="button"
         className={`${styles.chip} ${suspicious ? styles.flagged : ""}`}
-        title={tooltip.join("\n")}
-        aria-describedby={tipId}
+        aria-describedby={tooltip.length > 0 ? tipId : undefined}
         onClick={() => onOpen(id)}
       >
         [{id}]
@@ -49,13 +48,15 @@ export function Chip({ id, citations, onOpen, resolvable = false, suspicious = f
           </span>
         )}
       </button>
-      <span role="tooltip" id={tipId} className={styles.tip}>
-        {tooltip.map((line) => (
-          <span key={line} className={styles.line}>
-            {line}
-          </span>
-        ))}
-      </span>
+      {tooltip.length > 0 && (
+        <span role="tooltip" id={tipId} className={styles.tip}>
+          {tooltip.map((line, i) => (
+            <span key={i} className={styles.line}>
+              {line}
+            </span>
+          ))}
+        </span>
+      )}
     </span>
   );
 }

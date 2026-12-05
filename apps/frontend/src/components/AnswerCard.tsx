@@ -8,6 +8,7 @@ import {
   type RunState,
 } from "../state/runReducer";
 import type { TraceTarget } from "../state/trace";
+import { SeverityBadge } from "./SeverityBadge";
 import { Chip } from "./Chip";
 import styles from "./AnswerCard.module.css";
 
@@ -53,6 +54,8 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
   if (!answer) return null;
   const { card, citations } = answer;
 
+  // D ids are unique across a conversation (the backend ledger counts them conversation-wide),
+  // so looking across every run is correct.
   const suspiciousIds = new Set(
     conversation.runs.flatMap((r) =>
       r.retrievals.flatMap((rt) => rt.passages.filter((p) => p.suspicious).map((p) => p.d_id)),
@@ -85,7 +88,7 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
 
   /** Text with inline [E#] / [D#] markers swapped for chips. Everything stays text. */
   function rich(text: string): ReactNode {
-    return text.split(/([[(][ED]\d+[\])])/).map((part, i) => {
+    return text.split(/(\[[ED]\d+\]|\([ED]\d+\))/).map((part, i) => {
       const m = /^[[(]([ED]\d+)[\])]$/.exec(part);
       return m ? <Fragment key={i}>{chip(m[1]!)}</Fragment> : <Fragment key={i}>{part}</Fragment>;
     });
@@ -103,8 +106,8 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
           <p>Partial answer: some sources were unavailable</p>
           {card.gaps.length > 0 && (
             <ul>
-              {card.gaps.map((gap) => (
-                <li key={gap}>{gap}</li>
+              {card.gaps.map((gap, i) => (
+                <li key={i}>{rich(gap)}</li>
               ))}
             </ul>
           )}
@@ -136,7 +139,12 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
             {summary.by_severity.map((s) => (
               <li key={s.severity} className={styles.barRow}>
                 <span className={styles.barLabel}>
-                  <span>{`${s.severity} ${s.count}`}</span>
+                  {isSeverity(s.severity) ? (
+                    <SeverityBadge severity={s.severity} />
+                  ) : (
+                    <span>{s.severity}</span>
+                  )}
+                  <span>{s.count}</span>
                 </span>
                 <span className={styles.track} aria-hidden="true">
                   <span
@@ -157,8 +165,8 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
                 </tr>
               </thead>
               <tbody>
-                {summary.top_alarms.map((a) => (
-                  <tr key={a.alarm_name}>
+                {summary.top_alarms.map((a, i) => (
+                  <tr key={i}>
                     <td>{a.alarm_name}</td>
                     <td>{a.count}</td>
                     <td>{formatDate(a.last_seen)}</td>
@@ -174,9 +182,9 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
         <section aria-labelledby={`cause-${runIndex}`} className={styles.section}>
           <h3 id={`cause-${runIndex}`}>Likely causes</h3>
           <ul className={styles.list}>
-            {card.likely_causes.map((c) => (
-              <li key={c.cause}>
-                <span>{c.cause}</span>{" "}
+            {card.likely_causes.map((c, i) => (
+              <li key={i}>
+                <span>{rich(c.cause)}</span>{" "}
                 <span className={styles.confidence}>
                   <span className={styles.meter} aria-hidden="true">
                     {[1, 2, 3].map((n) => (
@@ -214,10 +222,10 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
               <div key={key}>
                 <h4>{label}</h4>
                 <ul className={styles.list}>
-                  {items.map((a) => (
-                    <li key={a.action}>
-                      <span>{a.action}</span> <span className={styles.tag}>{BASIS[a.basis]}</span>{" "}
-                      {chips(a.evidence)}
+                  {items.map((a, i) => (
+                    <li key={i}>
+                      <span>{rich(a.action)}</span>{" "}
+                      <span className={styles.tag}>{BASIS[a.basis]}</span> {chips(a.evidence)}
                     </li>
                   ))}
                 </ul>
@@ -230,9 +238,9 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
       {card.consistency.length > 0 && (
         <section aria-labelledby={`cmp-${runIndex}`} className={styles.section}>
           <h3 id={`cmp-${runIndex}`}>API vs procedure</h3>
-          {card.consistency.map((row) =>
+          {card.consistency.map((row, i) =>
             row.verdict === "conflict" ? (
-              <div key={row.api_recommendation} className={styles.conflict}>
+              <div key={i} className={styles.conflict}>
                 <p className={styles.conflictTitle}>
                   <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
                     <path d="M8 1.5 15 14H1Z M8 6v4 M8 11.5v1" />
@@ -242,21 +250,22 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
                 <div className={styles.sides}>
                   <div>
                     <p className={styles.sideLabel}>API recommends</p>
-                    <p>{row.api_recommendation}</p>
+                    <p>{rich(row.api_recommendation)}</p>
                   </div>
                   <div>
                     <p className={styles.sideLabel}>Procedure says</p>
-                    <p>{row.document_guidance}</p>
+                    <p>{rich(row.document_guidance)}</p>
                   </div>
                 </div>
                 <p className={styles.governs}>Procedure governs; the operator decides</p>
                 {chips(row.evidence)}
               </div>
             ) : (
-              <div key={row.api_recommendation} className={styles.plainRow}>
+              <div key={i} className={styles.plainRow}>
                 <p className={styles.sideLabel}>{VERDICT[row.verdict]}</p>
                 <p>
-                  {row.api_recommendation} / {row.document_guidance} {chips(row.evidence)}
+                  {rich(row.api_recommendation)} / {rich(row.document_guidance)}{" "}
+                  {chips(row.evidence)}
                 </p>
               </div>
             ),
@@ -268,8 +277,8 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
         <section aria-labelledby={`proc-${runIndex}`} className={styles.section}>
           <h3 id={`proc-${runIndex}`}>Procedures</h3>
           <ul className={styles.list}>
-            {card.procedures.map((p) => (
-              <li key={`${p.doc_id}/${p.section_path}`}>
+            {card.procedures.map((p, i) => (
+              <li key={i}>
                 <button
                   type="button"
                   className={styles.procedure}
@@ -287,8 +296,8 @@ export function AnswerCard({ run, runIndex, conversation, onOpenTrace }: AnswerC
         <section aria-labelledby={`gaps-${runIndex}`} className={styles.section}>
           <h3 id={`gaps-${runIndex}`}>Gaps</h3>
           <ul className={styles.list}>
-            {card.gaps.map((gap) => (
-              <li key={gap}>{gap}</li>
+            {card.gaps.map((gap, i) => (
+              <li key={i}>{rich(gap)}</li>
             ))}
           </ul>
         </section>

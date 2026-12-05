@@ -155,7 +155,7 @@
   padding: var(--space-3);
   border: 4px solid var(--ink);
   border-radius: var(--radius);
-  background: #fff;
+  background: var(--panel);
 }
 
 .conflictTitle {

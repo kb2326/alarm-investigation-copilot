@@ -22,8 +22,7 @@ describe("Chip", () => {
     render(<Chip id="D1" citations={[d1]} onOpen={() => {}} />);
     const button = screen.getByRole("button", { name: /D1/ });
     expect(button).toHaveTextContent("[D1]");
-    expect(button.getAttribute("title")).toContain("MM-BFP-010 rev B, Inspection criteria");
-    expect(button.getAttribute("title")).toContain("Inspect and clean the strainer");
+    expect(button).not.toHaveAttribute("title");
     const tip = screen.getByRole("tooltip");
     expect(tip).toHaveTextContent("MM-BFP-010 rev B, Inspection criteria");
     expect(button).toHaveAttribute("aria-describedby", tip.id);
@@ -51,6 +50,8 @@ describe("Chip", () => {
   it("is still a button when the id resolves in the run but has no citation", () => {
     render(<Chip id="E9" citations={[]} resolvable onOpen={() => {}} />);
     expect(screen.getByRole("button")).toHaveTextContent("[E9]");
+    expect(screen.getByRole("button")).not.toHaveAttribute("aria-describedby");
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("flags a suspicious passage", () => {

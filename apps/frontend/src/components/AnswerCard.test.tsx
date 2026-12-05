@@ -83,14 +83,29 @@ describe("AnswerCard", () => {
     expect(within(actions).getByText("Both")).toBeInTheDocument();
   });
 
-  it("shows confidence as a word and labels every severity bar", () => {
+  it("shows confidence as a word within likely causes", () => {
     setup(fold(happy));
-    expect(screen.getByText("high")).toBeInTheDocument();
-    expect(screen.getByText("low")).toBeInTheDocument();
-    expect(screen.getByText("critical 1")).toBeInTheDocument();
-    expect(screen.getByText("high 2")).toBeInTheDocument();
-    expect(screen.getByText("medium 1")).toBeInTheDocument();
+    const causes = screen.getByRole("region", { name: "Likely causes" });
+    expect(within(causes).getByText("high")).toBeInTheDocument();
+    expect(within(causes).getByText("low")).toBeInTheDocument();
     expect(screen.getByText("Discharge Pressure Low")).toBeInTheDocument();
+  });
+
+  it("gives every severity bar a shape, a word and a count", () => {
+    setup(fold(happy));
+    const summary = screen.getByRole("region", { name: "Alarm summary" });
+    const rows = within(summary).getAllByRole("listitem");
+    expect(rows).toHaveLength(3);
+    const expected = [
+      ["critical", "1"],
+      ["high", "2"],
+      ["medium", "1"],
+    ];
+    rows.forEach((row, i) => {
+      expect(row.querySelector("svg")).not.toBeNull();
+      expect(row).toHaveTextContent(expected[i]![0]!);
+      expect(within(row).getByText(expected[i]![1]!)).toBeInTheDocument();
+    });
   });
 
   it("hides the alarm summary when it is null", () => {
@@ -216,5 +231,66 @@ describe("AnswerCard", () => {
       <AnswerCard run={state.runs[0]!} runIndex={0} conversation={state} onOpenTrace={() => {}} />,
     );
     expect(container).toBeEmptyDOMElement();
+  });
+
+  describe("inline markers", () => {
+    const sawWith = (text: string, extra: Partial<Answer["card"]> = {}) =>
+      setup(withCard(fold(happy), () => ({ what_we_saw: text, ...extra })));
+
+    it("matches whole markers only: [E10] is not [E1]", () => {
+      const state = fold(happy);
+      const run = state.runs[0]!;
+      const answer = {
+        ...run.answer!,
+        card: { ...run.answer!.card, what_we_saw: "see [E10] and [D1]" },
+        citations: [
+          ...run.answer!.citations,
+          { ...run.answer!.citations[0]!, id: "E10", label: "ten" },
+        ],
+      };
+      setup({ ...state, runs: [{ ...run, answer }] });
+      const saw = screen.getByRole("region", { name: "What we saw" });
+      expect(within(saw).getByRole("button", { name: /E10/ })).toBeInTheDocument();
+      expect(within(saw).queryByRole("button", { name: /\[E1\]/ })).toBeNull();
+    });
+
+    it("leaves bracketed non-markers as text", () => {
+      sawWith("check [see note] and (E-stop) first");
+      const saw = screen.getByRole("region", { name: "What we saw" });
+      expect(saw).toHaveTextContent("check [see note] and (E-stop) first");
+      expect(within(saw).queryByRole("button")).toBeNull();
+    });
+
+    it("renders an unresolvable inline marker as plain text", () => {
+      sawWith("odd [E99] marker");
+      const saw = screen.getByRole("region", { name: "What we saw" });
+      expect(within(saw).queryByRole("button")).toBeNull();
+      expect(saw).toHaveTextContent("odd [E99] marker");
+    });
+
+    it("parses markers in causes, actions, consistency and gaps", () => {
+      sawWith("x", {
+        likely_causes: [{ cause: "Cause with [D1]", confidence: "high", evidence: ["E4"] }],
+        recommended_actions: [
+          { action: "Act on [D1]", urgency: "immediate", basis: "api", evidence: ["E5"] },
+        ],
+        consistency: [
+          {
+            api_recommendation: "API says [E5]",
+            document_guidance: "Doc says [D1]",
+            verdict: "consistent",
+            evidence: ["E5"],
+          },
+        ],
+        gaps: ["Gap about [E3]"],
+      });
+      for (const name of ["Likely causes", "Recommended actions", "API vs procedure", "Gaps"]) {
+        const region = screen.getByRole("region", { name });
+        const inline = within(region)
+          .getAllByRole("button")
+          .filter((b) => /^\[(D1|E5|E3)\]$/.test(b.textContent ?? ""));
+        expect(inline.length).toBeGreaterThan(0);
+      }
+    });
   });
 });
