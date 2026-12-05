@@ -119,6 +119,37 @@ describe("conversationReducer", () => {
     expect(progressText({ ...running, steps: [] })).toBe("Planning…");
   });
 
+  const baseRun: RunState = {
+    runId: "r",
+    question: "q",
+    status: "running",
+    retrievals: [],
+    modelTurns: [],
+    checker: [],
+    steps: [],
+  };
+
+  it('progressText is "Planning…" before any step', () => {
+    expect(progressText(baseRun)).toBe("Planning…");
+  });
+
+  it('progressText says "Reviewing the evidence…" between steps', () => {
+    const run: RunState = {
+      ...baseRun,
+      steps: [
+        {
+          callId: "k",
+          tool: "list_alarms",
+          label: "Reading alarm history",
+          source: "mcp",
+          args: {},
+          status: "ok",
+        },
+      ],
+    };
+    expect(progressText(run)).toBe("Reviewing the evidence…");
+  });
+
   it("stream_closed while running fails the run with a retryable error", () => {
     const state = fold([ev("run_started", { conversation_id: "c", question: "q" })]);
     const next = conversationReducer(state, { type: "stream_closed" });

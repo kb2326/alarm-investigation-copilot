@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Alarm Investigation Copilot</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #0f172a;
+        color: #f8fafc;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        height: 100%;
+        box-sizing: border-box;
+        padding: 0 120px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 28px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 84px;
+        line-height: 1.1;
+      }
+      p {
+        margin: 0;
+        font-size: 38px;
+        line-height: 1.35;
+        color: #cbd5e1;
+      }
+      ul {
+        margin: 0;
+        padding-left: 40px;
+        font-size: 38px;
+        line-height: 1.6;
+        color: #e2e8f0;
+      }
+      .accent {
+        color: #38bdf8;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main id="title">
+      <h1>Alarm Investigation <span class="accent">Copilot</span></h1>
+      <p>MCP tools over an Alarm Management API, plus RAG over operating procedures.</p>
+      <p>Every answer cites its documents and shows its tool trace.</p>
+      <p class="accent" id="recorded">Recorded against the scripted test backend.</p>
+    </main>
+    <main id="end" hidden>
+      <h1>What you <span class="accent">saw</span></h1>
+      <ul>
+        <li>MCP tool discovery: tools found at run time</li>
+        <li>MCP execution trace with raw Alarm API records</li>
+        <li>RAG citations from the operating procedures</li>
+        <li>One success and one degraded run, handled honestly</li>
+      </ul>
+      <p class="accent">github.com/kb2326/alarm-investigation-copilot</p>
+    </main>
+    <script>
+      if (new URLSearchParams(location.search).get("target") === "compose") {
+        document.getElementById("recorded").textContent =
+          "Recorded live against the Docker Compose stack.";
+      }
+      if (new URLSearchParams(location.search).get("card") === "end") {
+        document.getElementById("title").hidden = true;
+        document.getElementById("end").hidden = false;
+      }
+    </script>
+  </body>
+</html>

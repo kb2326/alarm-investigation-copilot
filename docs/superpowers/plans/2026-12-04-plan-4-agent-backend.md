@@ -327,7 +327,7 @@ including the corrected decision.
 - `docs/design-decisions.md` DD-09;
 - requirements; README; handbook; spec §7.8 refinements.
 
-- **Budget** (the user's key has $4; official prices per MTok: Opus 5.5 $4/$20, cache reads
+- **Budget** (the key has a small budget; official prices per MTok: Opus 5.5 $4/$20, cache reads
   $0.20; Sonnet 5.5 $2/$10; Haiku 5.5 $0.10/$0.50):
   - live runs print tokens and an estimated cost per question;
   - `make test-live Q=<id>` runs one question;

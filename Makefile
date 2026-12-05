@@ -1,4 +1,13 @@
-.PHONY: setup lint format test test-live sim mcp ingest retrieval backend contract frontend-dev frontend-test frontend-e2e
+.PHONY: up down logs setup lint format test test-live sim mcp ingest retrieval backend contract frontend-dev frontend-test frontend-e2e
+
+up:  ## build and start the whole stack (GUI on GUI_PORT, default 8081)
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f
 
 setup:
 	uv sync

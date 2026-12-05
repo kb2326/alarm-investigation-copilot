@@ -16,7 +16,10 @@
     "gen:types": "json2ts -i src/api/contracts.schema.json -o src/api/contracts.ts --no-additionalProperties --no-style.singleQuote --style.printWidth=100 --no-format",
     "check:types": "npm run gen:types && prettier --write src/api/contracts.ts && git --no-pager diff --exit-code src/api/contracts.ts",
     "e2e": "playwright test",
-    "shots": "node -e \"process.env.SHOTS='1';process.exit(require('child_process').spawnSync('npx',['playwright','test','-g','screenshots'],{stdio:'inherit',shell:true,env:process.env}).status)\""
+    "diagram": "node scripts/render-diagram.mjs",
+    "shots": "node -e \"process.env.SHOTS='1';process.exit(require('child_process').spawnSync('npx',['playwright','test','-g','screenshots'],{stdio:'inherit',shell:true,env:process.env}).status)\"",
+    "demo": "playwright test -c demo/playwright.demo.config.ts",
+    "demo:assemble": "node scripts/assemble-demo.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.4",
@@ -36,6 +39,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
+    "ffmpeg-static": "5.3.0",
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "json-schema-to-typescript": "16.0.0",

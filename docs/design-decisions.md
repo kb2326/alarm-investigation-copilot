@@ -218,3 +218,51 @@ Each entry gives the decision, the options considered, and the reason. The resea
   `npm run check:types` fails if the committed file is stale. Backend tests
   (`test_tools_response_matches_the_schema_the_gui_types_come_from`) and recorded fixtures catch
   drift from the other side. The browser tests run against a scripted backend, so they need no key.
+
+## DD-11: Packaging and the demo video (2026-12-05)
+
+Requirements: PKG-01..06, SEC-01, SEC-07, DOC-01..08, SUB-05. The design is in
+`docs/superpowers/specs/2026-12-05-packaging-docs-demo-design.md`.
+
+- **Packaging options:**
+  1. one Python image for the four Python services, each started with its own command, plus a
+     separate GUI image
+  2. one image per service
+- **Decision:** option 1, with five Compose services (simulator, MCP server, retrieval, backend,
+  GUI) and health checks that order the start-up.
+- **Why:**
+  - The services share one `uv` workspace and one lock file (`Dockerfile`). One image means one
+    dependency install, one layer cache, and no chance of two services running different versions
+    of a shared package (`contracts`, `obs`).
+  - Per-service images would add build time and files without isolating anything we need: the
+    services already run as separate containers with their own ports and variables.
+  - The GUI is Node and nginx, so it gets its own image (`apps/frontend/Dockerfile`).
+- **Retrieval index:** the retrieval container builds the index when it starts, then serves
+  (`docker-compose.yml`). The index and the model cache sit in named volumes, so a restart is fast.
+  Nothing for the user to run.
+- **Secrets:** the Alarm API token is held by the simulator and the MCP server only, never the
+  backend. The backend holds the LLM key and the MCP token. Everything comes from `.env`, which
+  `.env.example` documents.
+- **CI additions:** an `images` job (build, start, health check, stop) proves a clean clone reaches
+  a healthy stack without an LLM key. A `security` job runs `pip-audit`, `npm audit` and
+  `gitleaks` (`.github/workflows/ci.yml`).
+- **Demo video options:**
+  - **A. Playwright drives the real app and records it, with a caption bar drawn inside the page
+    (test-only), and ffmpeg joins an intro with the recording.**
+  - B. a separate `.vtt` subtitle file.
+  - C. captions added afterwards in a video editor.
+- **Demo decision:** A.
+- **Why:**
+  - GitHub's video player ignores `.vtt` files, so evaluators would most likely see no captions
+    (B).
+  - Captions timed by hand in an editor break whenever the video is re-shot (C). With A, one
+    command records it again.
+  - The recording runs the real stack with a live model, so it shows what the product does, not a
+    mock-up. The pipeline itself is built and checked against the scripted backend first, so no
+    model calls are spent while it is being debugged. Each live take needs the owner's approval,
+    and the script refuses to start without an explicit confirmation variable.
+- **Intro:** a short generated intro is kept only if it looks professional. Otherwise the video
+  opens on a plain title card.
+- **Architecture diagram:** exported from the handbook page, which already holds the SVG, rather
+  than redrawn (`scripts/export_diagram.py`, checked by `tests/unit/test_docs.py`), so the two
+  cannot disagree.

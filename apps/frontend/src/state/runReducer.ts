@@ -165,7 +165,7 @@ export function conversationReducer(state: ConversationState, action: Action): C
 
 export function progressText(run: RunState): string {
   const running = [...run.steps].reverse().find((s) => s.status === "running");
-  if (!running) return "Planning…";
+  if (!running) return run.steps.length === 0 ? "Planning…" : "Reviewing the evidence…";
   const retry = (running.attempts ?? 0) > 1 ? ` — retrying (${running.attempts}/3)` : "";
   return `${running.label}${retry}`;
 }
