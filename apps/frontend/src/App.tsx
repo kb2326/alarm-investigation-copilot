@@ -74,12 +74,15 @@ export default function App() {
           Trace ({total})
         </button>
       }
-      alarms={
+      alarms={(showInvestigation) => (
         <AlarmList
-          onInvestigate={(a) => void conversation.investigate(a)}
+          onInvestigate={(a) => {
+            showInvestigation();
+            void conversation.investigate(a);
+          }}
           disabled={conversation.busy}
         />
-      }
+      )}
       conversation={
         <Conversation
           state={conversation.state}

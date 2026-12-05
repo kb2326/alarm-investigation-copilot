@@ -11,8 +11,13 @@
 .chip {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   min-height: var(--target);
+  min-width: var(--target);
+  /* Keep the full-size target but stop it stretching the prose line it sits in. */
+  margin-block: -6px;
   padding: 0 var(--space-2);
+  white-space: nowrap;
   border: 1px solid var(--accent);
   border-radius: 999px;
   background: var(--panel);

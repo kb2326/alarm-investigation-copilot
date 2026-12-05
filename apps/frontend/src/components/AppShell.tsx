@@ -6,8 +6,8 @@ import { StatusChips } from "./StatusChips";
 export type LayoutMode = "wide" | "medium" | "narrow";
 
 export interface AppShellProps {
-  /** Alarm list (Task 7). */
-  alarms: ReactNode;
+  /** Alarm list. A function receives `showInvestigation`, which narrow layouts need after an action. */
+  alarms: ReactNode | ((showInvestigation: () => void) => ReactNode);
   /** Conversation and composer (Task 8). */
   conversation: ReactNode;
   /** Trace drawer; only mounted while open. Told the layout mode so it knows if it overlays. */
@@ -57,7 +57,7 @@ export function AppShell({
       className={styles.alarms}
       hidden={mode === "medium" && !sheetOpen}
     >
-      {alarms}
+      {typeof alarms === "function" ? alarms(() => setTab("investigation")) : alarms}
     </aside>
   );
   const conversationRegion = (
