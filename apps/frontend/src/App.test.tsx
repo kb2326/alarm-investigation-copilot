@@ -17,6 +17,8 @@ function renderApp() {
 }
 
 beforeEach(() => {
+  window.localStorage.clear();
+  vi.spyOn(client, "getTools").mockResolvedValue({ tools: [], degraded: null });
   vi.spyOn(client, "getAlarms").mockResolvedValue(makeAlarmList([]));
   vi.spyOn(client, "getHealth").mockResolvedValue({
     status: "ok",
@@ -97,5 +99,38 @@ describe("App shell", () => {
     await userEvent.click(button);
     expect(button).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("complementary", { name: "Alarms" })).toBeInTheDocument();
+  });
+
+  it("remembers the drawer's open state only from the header toggle and the close button", async () => {
+    mockMatchMedia(1400);
+    renderApp();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const toggle = screen.getByRole("button", { name: /^Trace/ });
+    await userEvent.click(toggle);
+    expect(screen.getByRole("dialog", { name: "Trace" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("trace-drawer-open")).toBe("true");
+    await userEvent.click(screen.getByRole("button", { name: "Close trace" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(window.localStorage.getItem("trace-drawer-open")).toBe("false");
+  });
+
+  it("starts open when the saved preference says so", () => {
+    window.localStorage.setItem("trace-drawer-open", "true");
+    mockMatchMedia(1400);
+    renderApp();
+    expect(screen.getByRole("dialog", { name: "Trace" })).toBeInTheDocument();
+  });
+
+  it("makes the drawer modal on a medium screen and a full sheet on a narrow one", async () => {
+    mockMatchMedia(1000);
+    const { unmount } = renderApp();
+    await userEvent.click(screen.getByRole("button", { name: /^Trace/ }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
+    unmount();
+    window.localStorage.clear();
+    mockMatchMedia(360);
+    renderApp();
+    await userEvent.click(screen.getByRole("button", { name: /^Trace/ }));
+    expect(screen.getByRole("dialog")).toHaveAttribute("aria-modal", "true");
   });
 });

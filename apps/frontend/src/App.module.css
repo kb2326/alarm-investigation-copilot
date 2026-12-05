@@ -76,8 +76,7 @@
 }
 
 .alarms,
-.conversation,
-.drawer {
+.conversation {
   min-height: 0;
   min-width: 0;
   overflow-y: auto;
@@ -94,6 +93,9 @@
 }
 
 .drawer {
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
   width: var(--drawer-w);
   background: var(--panel);
   border-left: 1px solid var(--line);

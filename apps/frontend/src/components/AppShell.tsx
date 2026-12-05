@@ -3,14 +3,18 @@ import { useMediaQuery } from "../state/useMediaQuery";
 import styles from "../App.module.css";
 import { StatusChips } from "./StatusChips";
 
+export type LayoutMode = "wide" | "medium" | "narrow";
+
 export interface AppShellProps {
   /** Alarm list (Task 7). */
   alarms: ReactNode;
   /** Conversation and composer (Task 8). */
   conversation: ReactNode;
-  /** Trace drawer (Task 9); only mounted while open. */
-  drawer: ReactNode;
+  /** Trace drawer; only mounted while open. Told the layout mode so it knows if it overlays. */
+  drawer: (mode: LayoutMode) => ReactNode;
   drawerOpen: boolean;
+  /** Header control for the drawer's open/close preference. */
+  headerActions?: ReactNode;
   /** Count shown on the medium-width "Alarms (n)" button. */
   alarmCount?: number;
 }
@@ -25,12 +29,13 @@ export function AppShell({
   drawer,
   drawerOpen,
   alarmCount = 0,
+  headerActions,
 }: AppShellProps) {
   const wide = useMediaQuery("(min-width: 1280px)");
   const narrow = useMediaQuery("(max-width: 767px)");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [tab, setTab] = useState<"alarms" | "investigation">("investigation");
-  const mode = wide ? "wide" : narrow ? "narrow" : "medium";
+  const mode: LayoutMode = wide ? "wide" : narrow ? "narrow" : "medium";
 
   const tabIds = ["alarms", "investigation"] as const;
 
@@ -77,6 +82,7 @@ export function AppShell({
               Alarms ({alarmCount})
             </button>
           )}
+          {headerActions}
           <StatusChips />
         </header>
         {mode === "narrow" && (
@@ -128,11 +134,7 @@ export function AppShell({
             {conversationRegion}
           </>
         )}
-        {drawerOpen && (
-          <section aria-label="Trace" className={styles.drawer}>
-            {drawer}
-          </section>
-        )}
+        {drawerOpen && <div className={styles.drawer}>{drawer(mode)}</div>}
       </div>
     </div>
   );
