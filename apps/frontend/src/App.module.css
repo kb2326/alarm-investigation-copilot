@@ -2,6 +2,8 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   height: 100%;
+  /* Hidden tooltips and the drawer mounting must never widen the page. */
+  overflow-x: clip;
   background: var(--bg);
 }
 

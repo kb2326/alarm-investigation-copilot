@@ -116,8 +116,7 @@ test("narrow layout has no sideways scroll", async ({ page }) => {
   expect(await width()).toBeLessThanOrEqual(360);
   await page.locator("#trace-toggle").click();
   await expect(page.getByRole("dialog", { name: "Trace" })).toBeVisible();
-  // the drawer settles over about 200 ms; the resting layout is what must fit
-  await expect.poll(width).toBeLessThanOrEqual(360);
+  expect(await width()).toBeLessThanOrEqual(360);
 });
 
 test("no serious accessibility violations", async ({ page }) => {
@@ -132,9 +131,36 @@ test("no serious accessibility violations", async ({ page }) => {
   await page.locator("#trace-toggle").click();
   await expect(page.getByRole("dialog", { name: "Trace" })).toBeVisible();
   expect(await serious()).toEqual([]);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/");
+  await expect(page.getByRole("tab", { name: "Alarms" })).toBeVisible();
+  expect(await serious()).toEqual([]);
 });
 
+/** Height of a chip's real hit area: the pill plus the ::before that extends it. */
+async function chipHitHeight(page: Page): Promise<number> {
+  return page
+    .getByRole("button", { name: /^\[E\d+\]/ })
+    .first()
+    .evaluate((el) => {
+      const pill = el.getBoundingClientRect().height;
+      const before = parseFloat(getComputedStyle(el, "::before").height);
+      return Math.max(pill, before);
+    });
+}
+
+test("chip hit area is 32px on wide and 44px on narrow", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await start(page);
+  await investigate(page);
+  expect(await chipHitHeight(page)).toBeGreaterThanOrEqual(32);
+  await page.setViewportSize({ width: 360, height: 780 });
+  await expect.poll(() => chipHitHeight(page)).toBeGreaterThanOrEqual(44);
+});
+
+// Rewrites the committed PNGs, so it only runs on request: `npm run shots`.
 test("screenshots", async ({ page }) => {
+  test.skip(!process.env.SHOTS, "set SHOTS=1 (npm run shots) to refresh the screenshots");
   await page.setViewportSize({ width: 1440, height: 900 });
   await start(page);
   await page.screenshot({ path: `${SHOTS}/gui-start.png` });

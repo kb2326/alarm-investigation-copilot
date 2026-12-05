@@ -30,7 +30,14 @@
 .chip::before {
   content: "";
   position: absolute;
-  inset: -6px -2px;
+  inset: -7px -2px;
+}
+
+/* Touch widths need the larger 44px target. */
+@media (max-width: 767px) {
+  .chip::before {
+    inset: -14px -2px;
+  }
 }
 
 .chip:hover {
