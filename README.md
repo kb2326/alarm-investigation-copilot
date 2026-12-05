@@ -122,12 +122,12 @@ cd apps/frontend && npm test       # Vitest unit and component tests
 cd apps/frontend && npm run e2e    # Playwright browser tests with axe accessibility checks
 ```
 
-## Quick start *(planned)*
+## Quick start
 
 ```bash
 cp .env.example .env          # set LLM_API_KEY
-docker compose up --build     # simulator, MCP server, retrieval, backend, GUI
-open http://localhost:3000
+docker compose up --build     # simulator, MCP server, retrieval, backend, GUI (or: make up)
+open http://localhost:8081    # GUI_PORT in .env changes this
 ```
 
 | Service | Port |
@@ -136,7 +136,7 @@ open http://localhost:3000
 | MCP server | 9000 (`/mcp`) |
 | Retrieval | 8100 |
 | Backend | 8080 |
-| GUI | 3000 |
+| GUI | 8081 (`GUI_PORT`; the only port published to the host) |
 
 ## Tests
 

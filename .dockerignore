@@ -1,0 +1,17 @@
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+.pytest_cache
+.mypy_cache
+.ruff_cache
+var
+docs/assignment
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.superpowers
+apps/frontend/test-results
+apps/frontend/playwright-report

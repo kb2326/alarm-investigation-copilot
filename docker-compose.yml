@@ -1,0 +1,122 @@
+# Five services. Each one gets only the variables it needs, interpolated from .env (copy
+# .env.example). There is deliberately no shared env_file: the backend must not receive
+# ALARM_API_TOKEN, because the copilot reaches the Alarm API only through the MCP server.
+
+x-python-service: &python-service
+  build: .
+  restart: unless-stopped
+
+x-py-health: &py-health
+  interval: 10s
+  timeout: 5s
+  retries: 5
+
+services:
+  simulator:
+    <<: *python-service
+    command: ["python", "-m", "alarm_api_simulator"]
+    environment:
+      ALARM_API_TOKEN: ${ALARM_API_TOKEN:-demo-token}
+      SIM_NOW: ${SIM_NOW:-}
+      SIM_SEED: ${SIM_SEED:-42}
+      SIM_FAULTS: ${SIM_FAULTS:-}
+      SIM_SLOW_SECONDS: ${SIM_SLOW_SECONDS:-15}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
+
+  mcp-server:
+    <<: *python-service
+    command: ["python", "-m", "alarm_mcp"]
+    environment:
+      ALARM_API_BASE_URL: http://simulator:8000
+      ALARM_API_TOKEN: ${ALARM_API_TOKEN:-demo-token}
+      ALARM_API_TIMEOUT_S: ${ALARM_API_TIMEOUT_S:-10}
+      ALARM_API_MAX_ATTEMPTS: ${ALARM_API_MAX_ATTEMPTS:-3}
+      MCP_SERVER_TOKEN: ${MCP_SERVER_TOKEN:?set MCP_SERVER_TOKEN in .env (copy .env.example)}
+      MCP_HOST: 0.0.0.0
+      MCP_PORT: "9000"
+      MCP_ALLOWED_HOSTS: localhost:*,127.0.0.1:*,mcp-server:*
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      simulator:
+        condition: service_healthy
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:9000/healthz', timeout=3)"]
+
+  retrieval:
+    <<: *python-service
+    # Builds the index if the corpus or model changed (fast when the volume is warm), then serves.
+    command: ["sh", "-c", "python -m rag.ingestion && python -m rag.retrieval"]
+    environment:
+      RAG_DOCS_DIR: rag/documents
+      RAG_INDEX_DIR: /data/rag-index
+      FASTEMBED_CACHE_PATH: /data/models
+      RAG_EMBED_MODEL: ${RAG_EMBED_MODEL:-BAAI/bge-small-en-v1.5}
+      RAG_RERANKER: ${RAG_RERANKER:-none}
+      RAG_RERANK_MODEL: ${RAG_RERANK_MODEL:-Xenova/ms-marco-MiniLM-L-6-v2}
+      RAG_MAX_DISTANCE: ${RAG_MAX_DISTANCE:-0.38}
+      RAG_CONFIDENT_DISTANCE: ${RAG_CONFIDENT_DISTANCE:-0.30}
+      RAG_MIN_KEYWORD_SCORE: ${RAG_MIN_KEYWORD_SCORE:-6.0}
+      RETRIEVAL_HOST: 0.0.0.0
+      RETRIEVAL_PORT: "8100"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - rag-index:/data/rag-index
+      - model-cache:/data/models
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8100/health', timeout=3)"]
+      # First start downloads the embedding models (about 150 MB) and builds the index.
+      start_period: 180s
+
+  backend:
+    <<: *python-service
+    command: ["python", "-m", "copilot"]
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
+      LLM_EFFORT: ${LLM_EFFORT:-medium}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-60}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-16000}
+      MCP_SERVER_URL: http://mcp-server:9000/mcp
+      MCP_SERVER_TOKEN: ${MCP_SERVER_TOKEN:?set MCP_SERVER_TOKEN in .env (copy .env.example)}
+      RETRIEVAL_URL: http://retrieval:8100
+      BACKEND_HOST: 0.0.0.0
+      BACKEND_PORT: "8080"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      AGENT_MAX_TURNS: ${AGENT_MAX_TURNS:-12}
+      AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-30}
+      AGENT_DEADLINE_S: ${AGENT_DEADLINE_S:-150}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      mcp-server:
+        condition: service_healthy
+      retrieval:
+        condition: service_healthy
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/api/health', timeout=3)"]
+
+  gui:
+    build: apps/frontend
+    restart: unless-stopped
+    environment:
+      GUI_API_BASE_URL: ${GUI_API_BASE_URL:-}
+    ports:
+      - "${GUI_PORT:-8081}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  rag-index:
+  model-cache:
