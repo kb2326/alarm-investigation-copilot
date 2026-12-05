@@ -27,6 +27,15 @@ class FakeMcp:
         self.down = down
         self.calls: list[tuple[str, dict[str, Any], dict[str, str]]] = []
 
+    async def discover(self) -> list[ToolDef]:
+        if self.down:
+            raise SourceUnavailable("MCP server at http://x/mcp unavailable: ConnectError")
+        loose = {"type": "object", "properties": {}, "additionalProperties": True}
+        return [
+            tool_def(n, schema=loose)
+            for n in ("search_assets", "list_alarms", "get_operator_recommendations")
+        ]
+
     async def call(self, name: str, args: dict[str, Any], meta: dict[str, str]) -> ToolOutcome:
         self.calls.append((name, args, meta))
         if self.down:
