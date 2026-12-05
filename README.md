@@ -112,7 +112,7 @@ make test-live Q=acceptance   # one case only
 ```
 
 `make test` never calls a paid model: the live evals are excluded and skip without
-`LLM_API_KEY`. A live run writes `docs/evidence/live-eval-<date>.md` with the model, tool path,
+`LLM_API_KEY`. A live run writes `docs/evidence/live-eval-<date>-<model>.md` with the model, tool path,
 tokens and estimated cost per question. Set `LLM_MODEL=claude-sonnet-5-5` for cheaper
 development runs.
 

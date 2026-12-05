@@ -10,7 +10,10 @@ from typing import Any, Protocol
 from jsonschema import Draft202012Validator
 from toolsources.outcome import SourceUnavailable, ToolDef, ToolOutcome
 
-STRICT_TOOLS = frozenset({"state_plan", "submit_answer"})
+# Strict (grammar-constrained) only where the schema is small: the AnswerCard grammar is over
+# the API's size limit ("compiled grammar is too large"), so submit_answer is validated by
+# Pydantic and the checker hand-back instead.
+STRICT_TOOLS = frozenset({"state_plan"})
 
 
 @dataclass(frozen=True)

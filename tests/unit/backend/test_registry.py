@@ -35,10 +35,12 @@ def _closed(schema: object) -> bool:
     return True
 
 
-def test_strict_on_plan_and_answer_with_transform_schema() -> None:
+def test_strict_only_on_plan_answer_schema_still_closed() -> None:
+    """The AnswerCard grammar is too large for strict mode (live 400: "compiled grammar is too
+    large"), so submit_answer is validated by Pydantic + the checker hand-back instead."""
     defs = {d["name"]: d for d in registry().tool_defs()}
-    for name in ("state_plan", "submit_answer"):
-        assert defs[name]["strict"] is True and _closed(defs[name]["input_schema"]), name
+    assert defs["state_plan"]["strict"] is True and _closed(defs["state_plan"]["input_schema"])
+    assert "strict" not in defs["submit_answer"] and _closed(defs["submit_answer"]["input_schema"])
     assert "strict" not in defs["search_assets"]
     assert set(defs["submit_answer"]["input_schema"]["required"]) >= {
         "status",

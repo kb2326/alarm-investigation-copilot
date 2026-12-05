@@ -136,3 +136,15 @@ async def test_scripted_replays_in_order() -> None:
     assert len(s.received) == 3 and s.received[0]["system"] == "sys"
     with pytest.raises(LLMError, match="script"):
         await s.turn("sys", [], TOOLS)
+
+
+async def test_bad_request_reports_the_api_reason() -> None:
+    """A 400 is our bug (bad schema or parameter): the API's reason must reach the logs."""
+    err = {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "tools.3.input_schema: bad keyword"},
+    }
+    p, _ = provider([httpx2.Response(400, json=err)])
+    with pytest.raises(LLMError) as e:
+        await p.turn("s", [{"role": "user", "content": "q"}], TOOLS)
+    assert "tools.3.input_schema: bad keyword" in str(e.value) and not e.value.retryable

@@ -579,8 +579,12 @@ def test_playbook_has_no_assets_or_examples() -> None:
         "M-501",
         "strainer",
         "Pump 101",
+        "motor",
+        "trip",
     ):
         assert banned not in prompt, banned
+    # Live eval finding: related equipment must come from asset metadata, never be named freely.
+    assert "related" in prompt and "metadata" in prompt and "no tool result lists" in prompt
     for required in ("state_plan", "submit_answer", "untrusted", "evidence", "2026-12-04", "gaps"):
         assert required in prompt, required
 

@@ -150,3 +150,14 @@ def test_unknown_model_is_priced_as_opus() -> None:
     assert estimate_cost_usd("other", 1000, 0, 0) == estimate_cost_usd(
         "claude-opus-5-5", 1000, 0, 0
     )
+
+
+def test_motor_trip_accepts_either_source_of_related_assets() -> None:
+    """Live finding: recommendations carry related_assets, so metadata is not the only source."""
+    for source in ("get_asset_metadata", "get_operator_recommendations"):
+        r = score_case(
+            case("q4_motor_trip"), events(["get_alarm", source, "search_procedures"]), "m"
+        )
+        assert r.passed, (source, r.failures)
+    r = score_case(case("q4_motor_trip"), events(["get_alarm", "search_procedures"]), "m")
+    assert not r.passed

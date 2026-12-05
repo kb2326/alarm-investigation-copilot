@@ -59,7 +59,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | CLI-09 | Context retention across a conversation | UC §5 | done: per-conversation history and evidence ledger; `test_followup_reuses_conversation_evidence` |
 | CLI-10 | Structured final responses | UC §5 | done: strict `AnswerCard` via `submit_answer`, checked by `checker.py`; `tests/unit/backend/test_checker.py` |
 | CLI-11 | Graceful handling of incomplete information | UC §5 | done: `test_needs_clarification_on_ambiguous_asset`, `test_limits_force_submit_then_partial`, gaps rule in the checker |
-| CLI-12 | Not a hard-coded sequence for the sample questions | UC §3, SG §28 | doing: playbook names no asset or question (`test_playbook_has_no_assets_or_examples`); live proof of ≥3 distinct tool paths in `make test-live` |
+| CLI-12 | Not a hard-coded sequence for the sample questions | UC §3, SG §28 | done: playbook names no asset or question (`test_playbook_has_no_assets_or_examples`); live eval chose 5 distinct tool paths across 7 questions (`test_planner_chooses_distinct_paths`, Sonnet report) |
 | CLI-13 | Replaceable LLM provider | SG §22 | done: `LLMProvider` interface with `AnthropicProvider` and `ScriptedProvider` (DD-09); `tests/unit/backend/test_providers.py` |
 
 ## RAG: Document RAG (UC §2.3, §4, §5; SG §7, §8, §24)
@@ -86,7 +86,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | FLOW-01 | One workflow combines: NL request, MCP discovery and execution, Alarm API data, RAG, multi-step orchestration, grounded answer, GUI, tool and source traceability | UC §2.4 | doing: backend workflow done (`test_message_streams_events_in_order`, e2e acceptance); GUI in Plan 5 |
 | FLOW-02 | Expected workflow: discover, resolve the asset, get alarms, metadata and related assets, correlation or priority, RAG, compare API advice with documents, cited answer with trace | UC §4 | done: e2e acceptance resolves the asset, chains MCP tools, retrieves, compares (`tests/e2e/test_acceptance.py`) |
 | FLOW-03 | **Acceptance scenario**: Boiler Feed Pump 101, 90 days. Shows asset resolution, an MCP chain, RAG, combined reasoning, citations, GUI output, the trace, and an automated e2e test | UC §7 | doing: automated e2e test passes (`test_acceptance_bfp101_90_days`); GUI output and demo in Plans 5–6 |
-| FLOW-04 | Handles the six example questions without hard-coding | UC §4 | doing: live eval harness ready (`tests/live/test_live_eval.py`, `make test-live`); passes when run with the key |
+| FLOW-04 | Handles the six example questions without hard-coding | UC §4 | done: live eval 7/7 on real Claude (`docs/evidence/live-eval-2026-12-05-claude-sonnet-5-5.md`); acceptance also passes on Opus 5.5 (`live-eval-2026-12-05-claude-opus-5-5.md`) |
 | FLOW-05 | Conflicting evidence (API advice vs manual) is detected and shown | UC §4, SG §13 | done: `consistency` rows with conflict rule in the checker; `test_conflict_flows_into_consistency_and_checker_passes`, `test_conflict_action_must_cite_procedure`, e2e conflict row |
 
 ## GUI: Interface (UC §4, §5)
