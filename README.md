@@ -153,7 +153,8 @@ the plan, the tool trace and the cited answer as they happen.
 - The Alarm API is a local simulator with seeded synthetic data. Its response shapes beyond the
   fields Postman checks are our own design.
 - The product needs an LLM API key. There is no offline mode.
-- Conversations are held in memory and last only for the session.
+- Conversations are held in memory, last only for the session and are not evicted (fine for a
+  demo; a real deployment would add a store with expiry).
 - Answers are checked by deterministic rules (evidence exists, conflicts follow the procedure),
   not by a second model. The rules check structure and citations, not whether the reasoning is
   right; the live eval and a human reviewer cover that.

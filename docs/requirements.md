@@ -114,7 +114,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | TEST-04 | RAG: ingestion, chunking, metadata, relevance, citation correctness, no-result behaviour, prompt-injection handling | SG §13 | done: `rag/tests/` (89 tests incl. eval gates Recall@5 1.00, MRR 0.913, held-out set) |
 | TEST-05 | Orchestration: multi-step chains, output passing, RAG in the same flow, combined answer, partial source failure, conflicting evidence | SG §13 | done: `tests/unit/backend/test_loop.py` (chains, output passing, RAG + MCP, partial failure, conflict) |
 | TEST-06 | API client tests | UC §5 | doing |
-| TEST-07 | Error-path tests | UC §5 | done: error paths across `test_loop.py` (refusal, LLM error, limits, outages), `test_api.py` (404, 409, 422, 503), `test_mcp_source.py` |
+| TEST-07 | Error-path tests | UC §5 | done: error paths across `test_loop.py` (refusal, LLM error, limits, deadline, outages), `test_api.py` (404, 409 `test_busy_is_set_before_the_stream_starts`, 422, 503, `test_unexpected_error_still_ends_the_stream_cleanly`), `test_mcp_source.py` |
 | TEST-08 | At least one automated e2e test: request, MCP, Alarm API, RAG, cited answer | UC §5, §7, SG §13 | done: `tests/e2e/test_acceptance.py` over the real simulator, MCP server and retrieval service |
 | TEST-09 | A coverage report | UC §8 | todo |
 | TEST-10 | Written test-first (TDD) | UC §1 | todo |
@@ -157,7 +157,7 @@ Status values: `todo` · `doing` · `done` · `n/a` (with a reason).
 | ID | Requirement | Source | Status |
 |---|---|---|---|
 | OBS-01 | Logged fields: request ID, conversation ID, trace ID, MCP server, MCP tool, tool duration, tool outcome, API status, retry count, retrieval query, retrieved document IDs, retrieval score, LLM latency | SG §16 | done: `tool_call` / `llm_turn` / `run_finished` JSON logs; `test_events_sequence_and_obs_fields_logged` |
-| OBS-02 | Logs never contain secrets or whole sensitive documents | SG §16 | done: logs carry ids and metrics only, never arguments, document text or secrets; asserted in `test_events_sequence_and_obs_fields_logged` |
+| OBS-02 | Logs never contain secrets or whole sensitive documents | SG §16 | done: logs carry ids and metrics (plus the retrieval query OBS-01 asks for), never document text or secrets; asserted in `test_events_sequence_and_obs_fields_logged` |
 
 ## SEC: Security (SG §10, §17)
 
