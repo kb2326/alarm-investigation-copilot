@@ -95,3 +95,23 @@ def test_env_example_documents_compose_variables() -> None:
     assert used
     for name in sorted(used):
         assert f"{name}=" in env_example, f".env.example misses {name}"
+
+
+def test_frontend_has_its_own_dockerignore() -> None:
+    """The GUI build context is apps/frontend, so the root .dockerignore does not apply there;
+    without this the host's node_modules (Windows binaries) would overwrite `npm ci`."""
+    lines = (ROOT / "apps/frontend/.dockerignore").read_text(encoding="utf-8").split()
+    assert {"node_modules", "dist"} <= set(lines)
+
+
+def test_gui_port_binds_loopback_by_default() -> None:
+    """The GUI has no login and spends the user's LLM credit: publish on loopback unless asked."""
+    ports = _services()["gui"]["ports"]
+    assert len(ports) == 1
+    assert str(ports[0]).startswith("${GUI_BIND:-127.0.0.1}:")
+    assert "GUI_BIND=127.0.0.1" in (ROOT / ".env.example").read_text(encoding="utf-8")
+
+
+def test_retrieval_execs_server_so_signals_arrive() -> None:
+    command = _services()["retrieval"]["command"]
+    assert "exec python -m rag.retrieval" in command[-1]

@@ -49,7 +49,7 @@ services:
   retrieval:
     <<: *python-service
     # Builds the index if the corpus or model changed (fast when the volume is warm), then serves.
-    command: ["sh", "-c", "python -m rag.ingestion && python -m rag.retrieval"]
+    command: ["sh", "-c", "python -m rag.ingestion && exec python -m rag.retrieval"]
     environment:
       RAG_DOCS_DIR: rag/documents
       RAG_INDEX_DIR: /data/rag-index
@@ -87,6 +87,7 @@ services:
       RETRIEVAL_URL: http://retrieval:8100
       BACKEND_HOST: 0.0.0.0
       BACKEND_PORT: "8080"
+      # The GUI calls /api on its own origin (nginx proxy), so CORS only matters for a dev server.
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
       AGENT_MAX_TURNS: ${AGENT_MAX_TURNS:-12}
       AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-30}
@@ -107,7 +108,7 @@ services:
     environment:
       GUI_API_BASE_URL: ${GUI_API_BASE_URL:-}
     ports:
-      - "${GUI_PORT:-8081}:80"
+      - "${GUI_BIND:-127.0.0.1}:${GUI_PORT:-8081}:80"
     depends_on:
       backend:
         condition: service_healthy

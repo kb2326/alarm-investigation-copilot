@@ -127,7 +127,7 @@ cd apps/frontend && npm run e2e    # Playwright browser tests with axe accessibi
 ```bash
 cp .env.example .env          # set LLM_API_KEY
 docker compose up --build     # simulator, MCP server, retrieval, backend, GUI (or: make up)
-open http://localhost:8081    # GUI_PORT in .env changes this
+open http://localhost:8081    # GUI_PORT in .env changes this; bound to 127.0.0.1 (GUI_BIND)
 ```
 
 | Service | Port |
@@ -136,7 +136,7 @@ open http://localhost:8081    # GUI_PORT in .env changes this
 | MCP server | 9000 (`/mcp`) |
 | Retrieval | 8100 |
 | Backend | 8080 |
-| GUI | 8081 (`GUI_PORT`; the only port published to the host) |
+| GUI | 8081 (`GUI_PORT`; the only port published to the host, on 127.0.0.1 only. `GUI_BIND=0.0.0.0` exposes it; the GUI has no login) |
 
 ## Tests
 
