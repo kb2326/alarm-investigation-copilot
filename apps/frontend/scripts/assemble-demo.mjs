@@ -2,7 +2,7 @@
 // Run with `npm run demo:assemble` after `npm run demo`.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { copyFile, mkdir, readFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rename, rm } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const WAIT_SPEEDUP = 4;
@@ -15,6 +15,11 @@ const ROOT = new URL("../../../", import.meta.url);
 const OUT_DIR = new URL("var/demo/", ROOT);
 
 /** Throw unless the take reached scene 8 (the demo spec writes complete: true only then). */
+/** ffmpeg writes to the temp path; only a finished file is renamed to the final one. */
+export function outputPaths(finalPath) {
+  return { tmp: finalPath.replace(/(\.[^./\\]+)$/, ".tmp$1"), final: finalPath };
+}
+
 export function assertComplete(marksFile) {
   if (!marksFile || marksFile.complete !== true) {
     throw new Error("refusing to assemble: the take did not reach scene 8 (complete is not true)");
@@ -40,9 +45,11 @@ export function buildSegments(marks, speed = WAIT_SPEEDUP) {
   };
   let cursor = 0;
   for (const m of sorted) {
-    push(0, cursor, m.start_s, 1);
-    const fast = m.kind === "wait" && m.end_s - m.start_s > LONG_WAIT_S;
-    push(m.scene, m.start_s, m.end_s, fast ? speed : 1);
+    // Clip anything already emitted, so overlapping marks never play the same footage twice.
+    const start = Math.max(m.start_s, cursor);
+    push(0, cursor, start, 1);
+    const fast = m.kind === "wait" && m.end_s - start > LONG_WAIT_S;
+    push(m.scene, start, m.end_s, fast ? speed : 1);
     cursor = Math.max(cursor, m.end_s);
   }
   return segments;
@@ -76,12 +83,14 @@ function run(bin, args) {
   if (r.status !== 0) throw new Error(`ffmpeg failed (exit ${r.status}): ${args.join(" ")}`);
 }
 
-async function renderTitle(pngPath) {
+async function renderTitle(pngPath, target) {
   const { chromium } = await import("@playwright/test");
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await page.goto(new URL("../demo/title.html", import.meta.url).href);
+    const url = new URL("../demo/title.html", import.meta.url);
+    url.searchParams.set("target", target);
+    await page.goto(url.href);
     await page.screenshot({ path: pngPath });
   } finally {
     await browser.close();
@@ -100,34 +109,41 @@ async function main() {
   const bin = await ffmpegBinary();
   await mkdir(OUT_DIR, { recursive: true });
   const titlePng = fileURLToPath(new URL("title.png", OUT_DIR));
-  await renderTitle(titlePng);
+  await renderTitle(titlePng, marksFile.target ?? "scripted");
   const mp4 = fileURLToPath(new URL("demo.mp4", OUT_DIR));
-  run(bin, [
-    "-y",
-    "-i",
-    fileURLToPath(recording),
-    "-loop",
-    "1",
-    "-t",
-    String(TITLE_SECONDS),
-    "-i",
-    titlePng,
-    "-filter_complex",
-    buildFilterComplex(segments),
-    "-map",
-    "[out]",
-    "-c:v",
-    "libx264",
-    "-pix_fmt",
-    "yuv420p",
-    "-preset",
-    "medium",
-    "-crf",
-    "20",
-    "-movflags",
-    "+faststart",
-    mp4,
-  ]);
+  const { tmp: mp4Tmp } = outputPaths(mp4);
+  try {
+    run(bin, [
+      "-y",
+      "-i",
+      fileURLToPath(recording),
+      "-loop",
+      "1",
+      "-t",
+      String(TITLE_SECONDS),
+      "-i",
+      titlePng,
+      "-filter_complex",
+      buildFilterComplex(segments),
+      "-map",
+      "[out]",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-preset",
+      "medium",
+      "-crf",
+      "20",
+      "-movflags",
+      "+faststart",
+      mp4Tmp,
+    ]);
+    await rename(mp4Tmp, mp4);
+  } catch (e) {
+    await rm(mp4Tmp, { force: true });
+    throw e;
+  }
   // Poster: the answer scene (4) halfway through, from the untouched recording.
   const answer = marksFile.marks.find((m) => m.scene === 4) ?? marksFile.marks[0];
   const posterAt = (answer.start_s + answer.end_s) / 2;

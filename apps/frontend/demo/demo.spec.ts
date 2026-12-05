@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -9,6 +9,7 @@ const TARGET = process.env.DEMO_TARGET ?? "scripted";
 const COMPOSE = TARGET === "compose";
 const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const OUT_DIR = path.join(REPO_ROOT, "var", "demo");
+const VIEWPORT = { width: 1440, height: 900 };
 const LONG_WAIT_S = 10;
 // Slows every pause so a viewer can read the caption and the screen: a live cut runs 4 to 6 min.
 const PACE = 1.6;
@@ -44,8 +45,13 @@ test("demo refuses without DEMO_CONFIRM", () => {
   }
 });
 
+const DOCKER_TIMEOUT_MS = 90_000;
 const compose = (...args: string[]) =>
-  execFileSync("docker", ["compose", ...args], { cwd: REPO_ROOT, encoding: "utf-8" });
+  execFileSync("docker", ["compose", ...args], {
+    cwd: REPO_ROOT,
+    encoding: "utf-8",
+    timeout: DOCKER_TIMEOUT_MS,
+  });
 
 async function waitUntilHealthy(service: string, timeoutMs = 180_000): Promise<void> {
   const id = compose("ps", "-q", service).trim();
@@ -54,7 +60,7 @@ async function waitUntilHealthy(service: string, timeoutMs = 180_000): Promise<v
     const status = execFileSync(
       "docker",
       ["inspect", "-f", "{{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}", id],
-      { encoding: "utf-8" },
+      { encoding: "utf-8", timeout: DOCKER_TIMEOUT_MS },
     ).trim();
     if (status === "healthy") return;
     await new Promise((r) => setTimeout(r, 2000));
@@ -62,12 +68,24 @@ async function waitUntilHealthy(service: string, timeoutMs = 180_000): Promise<v
   throw new Error(`${service} did not become healthy within ${timeoutMs / 1000} s`);
 }
 
-test("demo recording", async ({ page }) => {
+test("demo recording", async ({ browser }) => {
   refuseUnlessConfirmed();
+  // A stale take must never be mistaken for this one.
+  mkdirSync(OUT_DIR, { recursive: true });
+  rmSync(path.join(OUT_DIR, "recording.webm"), { force: true });
+  rmSync(path.join(OUT_DIR, "marks.json"), { force: true });
+  // Recording starts with the context, so t0 is taken right before it is created.
   const t0 = Date.now();
+  const context = await browser.newContext({
+    baseURL: test.info().project.use.baseURL,
+    viewport: VIEWPORT,
+    recordVideo: { dir: path.join(OUT_DIR, "pw-output"), size: VIEWPORT },
+  });
+  const page = await context.newPage();
   const now = () => (Date.now() - t0) / 1000;
   const marks: Mark[] = [];
   let complete = false;
+  let restartFailed = false;
   const pause = (ms: number) => page.waitForTimeout(ms * PACE);
 
   /** Run a block and record it as a mark. */
@@ -222,11 +240,17 @@ test("demo recording", async ({ page }) => {
         await page.getByRole("button", { name: "New investigation" }).click();
         if (COMPOSE) {
           await caption(page, 7, "Failure handling: stopping the MCP server");
-          await mark(7, "wait", async () => {
-            compose("stop", "mcp-server");
-          });
-          await page.reload();
+          await pause(2500);
         }
+      });
+      if (COMPOSE) {
+        // A separate, sequential mark: marks must never overlap or footage plays twice.
+        await mark(7, "wait", async () => {
+          compose("stop", "mcp-server");
+        });
+      }
+      await mark(7, "show", async () => {
+        if (COMPOSE) await page.reload();
         await caption(page, 7, "Failure handling: MCP is down, so the answer is partial");
         await pause(3000);
         await composer.click();
@@ -248,12 +272,19 @@ test("demo recording", async ({ page }) => {
       });
     } finally {
       if (COMPOSE) {
-        await mark(7, "wait", async () => {
-          compose("start", "mcp-server");
-          await waitUntilHealthy("mcp-server");
-        });
+        // Always bring the MCP server back, but never let a restart problem hide the real error.
+        try {
+          await mark(7, "wait", async () => {
+            compose("start", "mcp-server");
+            await waitUntilHealthy("mcp-server");
+          });
+        } catch (restartError) {
+          console.error(`could not restart mcp-server: ${String(restartError)}`);
+          restartFailed = true;
+        }
       }
     }
+    if (restartFailed) throw new Error("mcp-server did not come back healthy; take is invalid");
 
     // 8. End card.
     await mark(8, "show", async () => {
@@ -266,9 +297,12 @@ test("demo recording", async ({ page }) => {
     complete = true;
   } finally {
     mkdirSync(OUT_DIR, { recursive: true });
-    writeFileSync(path.join(OUT_DIR, "marks.json"), JSON.stringify({ complete, marks }, null, 2));
+    writeFileSync(
+      path.join(OUT_DIR, "marks.json"),
+      JSON.stringify({ complete, target: TARGET, marks }, null, 2),
+    );
     const video = page.video();
-    await page.close();
+    await context.close();
     if (video) await video.saveAs(path.join(OUT_DIR, "recording.webm"));
   }
   expect(complete).toBe(true);

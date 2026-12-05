@@ -56,7 +56,7 @@
       <h1>Alarm Investigation <span class="accent">Copilot</span></h1>
       <p>MCP tools over an Alarm Management API, plus RAG over operating procedures.</p>
       <p>Every answer cites its documents and shows its tool trace.</p>
-      <p class="accent">Recorded live against the Docker Compose stack.</p>
+      <p class="accent" id="recorded">Recorded against the scripted test backend.</p>
     </main>
     <main id="end" hidden>
       <h1>What you <span class="accent">saw</span></h1>
@@ -69,6 +69,10 @@
       <p class="accent">github.com/kb2326/alarm-investigation-copilot</p>
     </main>
     <script>
+      if (new URLSearchParams(location.search).get("target") === "compose") {
+        document.getElementById("recorded").textContent =
+          "Recorded live against the Docker Compose stack.";
+      }
       if (new URLSearchParams(location.search).get("card") === "end") {
         document.getElementById("title").hidden = true;
         document.getElementById("end").hidden = false;

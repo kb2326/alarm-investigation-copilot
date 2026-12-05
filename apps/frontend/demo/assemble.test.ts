@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain ESM script, no type declarations
-import { assertComplete, buildSegments } from "../scripts/assemble-demo.mjs";
+import { assertComplete, buildSegments, outputPaths } from "../scripts/assemble-demo.mjs";
 
 interface Segment {
   scene: number;
@@ -55,5 +55,29 @@ describe("assertComplete", () => {
 
   it("accepts a complete take", () => {
     expect(() => assertComplete({ complete: true, marks })).not.toThrow();
+  });
+});
+
+describe("overlap and output paths", () => {
+  it("never emits the same footage twice when marks overlap", () => {
+    const segs: Segment[] = buildSegments(
+      [
+        { scene: 7, start_s: 0, end_s: 20, kind: "show" },
+        { scene: 7, start_s: 10, end_s: 15, kind: "wait" },
+        { scene: 7, start_s: 15, end_s: 30, kind: "show" },
+      ],
+      4,
+    );
+    const total = segs.reduce((n, s) => n + (s.end - s.start), 0);
+    expect(total).toBe(30);
+    for (let i = 1; i < segs.length; i++)
+      expect(segs[i]?.start).toBeGreaterThanOrEqual(segs[i - 1]?.end ?? 0);
+  });
+
+  it("writes to a temp path next to the final file", () => {
+    expect(outputPaths("/x/var/demo/demo.mp4")).toEqual({
+      tmp: "/x/var/demo/demo.tmp.mp4",
+      final: "/x/var/demo/demo.mp4",
+    });
   });
 });
