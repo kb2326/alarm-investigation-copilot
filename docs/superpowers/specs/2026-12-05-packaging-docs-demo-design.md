@@ -11,7 +11,7 @@ Finish the assignment so an evaluator can do three things:
 2. Read how it works: the diagram, the request flow, the tools, RAG and the decisions.
 3. Watch a short demo that clearly shows every item the brief asks for.
 
-After this, the work moves to interview preparation.
+After this the project is complete.
 
 ## 2. Goals, non-goals, anti-goals
 
@@ -33,7 +33,7 @@ After this, the work moves to interview preparation.
 - A demo that looks polished but doesn't show the working system.
 - A video that skips a §18 item.
 - Docs that describe features that don't exist.
-- Any private detail in the repo: interview or submission dates, emails, the API budget.
+- Any private detail in the repo: personal dates, emails, the API budget.
 - Spending API credit without the user's yes.
 
 ## 3. Approaches (decided with the user, 2026-12-05)
@@ -152,7 +152,7 @@ Each doc says only what is true, and links to code and tests.
 **Hosting:** a GitHub release asset, linked from the README. Publishing the release needs the user's yes.
 
 **Cost and safety** *(clarified after the builder check)*:
-- A take makes **three live runs**: scene 3 (acceptance), scene 6 (Investigate) and scene 7 (degraded). On Opus that is about 3 × $0.41 ≈ $1.20. About $2.29 of API credit is left, so there is room for one final take plus a margin.
+- A take makes **three live runs**: scene 3 (acceptance), scene 6 (Investigate) and scene 7 (degraded). On Opus that is about 3 × $0.41 ≈ $1.20. The budget is checked before each live take.
 - The pipeline (captions, scenes, ffmpeg, title card) is built and checked against the **scripted test backend**, which is free. After that, there is one Sonnet rehearsal (about $0.10) and one final Opus take. Each live take needs the user's yes.
 - The script refuses to run without `DEMO_CONFIRM=1`, prints the model before starting, and stops at the first failed step. A failed take leaves no output file.
 - **Waits:** a live run can take 30 to 150 s. Waiting segments longer than about 10 s are sped up in the final cut, and the caption says "live Claude, sped up 4×". The result appears at normal speed. This keeps the video at 4 to 6 minutes and honest.

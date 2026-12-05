@@ -44,7 +44,8 @@ Three boundaries matter most:
 
 - **The auth boundary.** Only the MCP server holds the Alarm API token. The backend holds a
   separate token for the MCP server. The copilot never calls the Alarm API directly. In the
-  diagram this is the dashed box.
+  diagram this is the dashed box. In Compose it is also a network boundary: the simulator sits
+  on an internal `alarm-net` shared only with the MCP server, so the backend has no route to it.
 - **The provider boundary.** The loop only sees the `LLMProvider` interface
   ([`llm/base.py`](../apps/backend/copilot/llm/base.py)). The model is replaceable.
 - **The trust boundary for documents.** Retrieved text is data. The ledger wraps passages as

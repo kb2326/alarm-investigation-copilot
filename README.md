@@ -54,6 +54,8 @@ docker compose up --build     # simulator, MCP server, retrieval, backend, GUI (
 # then open http://localhost:8081
 ```
 
+First start downloads ~150 MB of embedding models and builds the index (needs internet, up to ~3 min); later starts are fast.
+
 `GUI_PORT` in `.env` changes the port. The GUI is bound to 127.0.0.1 (`GUI_BIND`); it has no login,
 so `GUI_BIND=0.0.0.0` exposes it to your network.
 
@@ -154,7 +156,7 @@ make test-live   # real Claude on the acceptance scenario + six example question
 make test-live Q=acceptance   # one case only
 ```
 
-Counts at the last run: pytest 417 tests (8 live tests are deselected), Vitest 159 tests,
+Counts at the last run: pytest 419 tests (8 live tests are deselected), Vitest 163 tests,
 Playwright 9 tests including axe (one screenshot test is skipped unless asked for).
 
 `make test` never calls a paid model: the live evals are excluded and skip without

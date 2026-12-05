@@ -9,7 +9,7 @@ exactly. Every shape beyond the fields Postman reads is our own design and is fi
 
 | Item | Value |
 |---|---|
-| Base URL | `http://localhost:8000` (Compose: `http://alarm-api:8000`) |
+| Base URL | `http://localhost:8000` (Compose: `http://simulator:8000`) |
 | Auth | `Authorization: Bearer <token>` on every endpoint except `GET /health`. Token from `ALARM_API_TOKEN` (default `demo-token`, as in Postman). Missing or wrong token → `401` |
 | Content type | JSON in, JSON out. Times are UTC ISO-8601 with a `Z` suffix |
 | Run it | `uv run python -m alarm_api_simulator` (or `make sim`) |
@@ -305,7 +305,7 @@ clash with a story on that asset.
 | Variable | Default | Meaning |
 |---|---|---|
 | `ALARM_API_TOKEN` | `demo-token` | Bearer token the simulator accepts |
-| `SIM_NOW` | current time | Anchor for the rolling block, for example `2026-12-04T08:00:00Z` (a value without a zone is read as UTC). Tests and the recorded demo pin it |
+| `SIM_NOW` | current time | Anchor for the rolling block, for example `2026-12-04T08:00:00Z` (a value without a zone is read as UTC). The tests pin it; the Compose stack, and so the recorded demo, uses the current time unless it is set |
 | `SIM_SEED` | `42` | Random seed for the generator |
 | `SIM_FAULTS` | empty | Comma list of `endpoint:action`, for example `correlation:500,alarms:slow`. Actions: `429`, `500`, `502`, `503`, `slow`. Off by default; used by retry tests and the degraded-scenario demo |
 | `SIM_SLOW_SECONDS` | `15` | Delay used by the `slow` action |

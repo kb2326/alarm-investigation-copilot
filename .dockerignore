@@ -15,3 +15,9 @@ CLAUDE.local.md
 .superpowers
 apps/frontend/test-results
 apps/frontend/playwright-report
+.playwright-mcp
+.tmp
+.coverage
+coverage.xml
+.claude
+.superpowers

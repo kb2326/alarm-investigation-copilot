@@ -22,6 +22,7 @@ services:
       SIM_FAULTS: ${SIM_FAULTS:-}
       SIM_SLOW_SECONDS: ${SIM_SLOW_SECONDS:-15}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [alarm-net]
     healthcheck:
       <<: *py-health
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/health', timeout=3)"]
@@ -39,6 +40,7 @@ services:
       MCP_PORT: "9000"
       MCP_ALLOWED_HOSTS: localhost:*,127.0.0.1:*,mcp-server:*
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [alarm-net, app-net]
     depends_on:
       simulator:
         condition: service_healthy
@@ -63,6 +65,7 @@ services:
       RETRIEVAL_HOST: 0.0.0.0
       RETRIEVAL_PORT: "8100"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [app-net]
     volumes:
       - rag-index:/data/rag-index
       - model-cache:/data/models
@@ -93,6 +96,7 @@ services:
       AGENT_MAX_TOOL_CALLS: ${AGENT_MAX_TOOL_CALLS:-30}
       AGENT_DEADLINE_S: ${AGENT_DEADLINE_S:-150}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    networks: [app-net]
     depends_on:
       mcp-server:
         condition: service_healthy
@@ -107,6 +111,7 @@ services:
     restart: unless-stopped
     environment:
       GUI_API_BASE_URL: ${GUI_API_BASE_URL:-}
+    networks: [app-net]
     ports:
       - "${GUI_BIND:-127.0.0.1}:${GUI_PORT:-8081}:80"
     depends_on:
@@ -117,6 +122,13 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+
+# alarm-net is internal (no outside route) and holds only the simulator and the MCP server, so the
+# backend and the GUI have no network path to the Alarm API. app-net carries everything else.
+networks:
+  alarm-net:
+    internal: true
+  app-net:
 
 volumes:
   rag-index:

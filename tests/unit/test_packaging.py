@@ -64,6 +64,24 @@ def test_backend_has_no_alarm_api_credentials() -> None:
     assert mcp_env["ALARM_API_BASE_URL"].startswith("http://simulator:")
 
 
+def test_alarm_api_network_is_isolated() -> None:
+    """Spec 10 and the CLAUDE.md hard rule: the backend has no route to the Alarm API."""
+    compose = _compose()
+    assert compose["networks"]["alarm-net"]["internal"] is True
+    nets = {name: set(svc.get("networks", ["default"])) for name, svc in _services().items()}
+    assert nets["simulator"] == {"alarm-net"}
+    assert nets["mcp-server"] == {"alarm-net", "app-net"}
+    assert "alarm-net" not in nets["backend"] and "alarm-net" not in nets["gui"]
+    assert "alarm-net" not in nets["retrieval"]
+    assert "app-net" in nets["gui"], "the GUI publishes a host port, so it needs a normal network"
+    assert "internal" not in (compose["networks"]["app-net"] or {})
+
+
+def test_gui_build_skips_install_scripts() -> None:
+    dockerfile = (ROOT / "apps/frontend/Dockerfile").read_text(encoding="utf-8")
+    assert "npm ci --ignore-scripts" in dockerfile
+
+
 def test_compose_retrieval_healthcheck_allows_model_download() -> None:
     check = _services()["retrieval"]["healthcheck"]
     assert _seconds(str(check["start_period"])) >= 120
@@ -75,6 +93,11 @@ def test_nginx_streams_sse() -> None:
     assert "proxy_buffering off" in block
     timeout = re.search(r"proxy_read_timeout\s+(\d+)s", block)
     assert timeout and int(timeout.group(1)) >= 180
+    # Re-resolve through Docker DNS so a recreated backend does not break the proxy; the variable
+    # form of proxy_pass keeps the /api path as it came in.
+    assert "resolver 127.0.0.11" in block
+    assert "proxy_pass $backend_upstream;" in block
+    assert re.search(r"set \$backend_upstream http://backend:8080;", block)
 
 
 def test_shell_scripts_are_lf() -> None:

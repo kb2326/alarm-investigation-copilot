@@ -19,8 +19,7 @@ export default defineConfig({
   reporter: "list",
   use: {
     baseURL: TARGET === "compose" ? `http://127.0.0.1:${GUI_PORT}` : "http://127.0.0.1:5173",
-    viewport: VIEWPORT,
-    video: { mode: "on", size: VIEWPORT },
+    viewport: VIEWPORT, // the spec creates its own context and records the video itself
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"], viewport: VIEWPORT } }],
   webServer:

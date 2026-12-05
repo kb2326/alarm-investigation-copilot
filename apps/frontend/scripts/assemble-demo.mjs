@@ -14,12 +14,12 @@ const FPS = 25;
 const ROOT = new URL("../../../", import.meta.url);
 const OUT_DIR = new URL("var/demo/", ROOT);
 
-/** Throw unless the take reached scene 8 (the demo spec writes complete: true only then). */
 /** ffmpeg writes to the temp path; only a finished file is renamed to the final one. */
 export function outputPaths(finalPath) {
   return { tmp: finalPath.replace(/(\.[^./\\]+)$/, ".tmp$1"), final: finalPath };
 }
 
+/** Throw unless the take reached scene 8 (the demo spec writes complete: true only then). */
 export function assertComplete(marksFile) {
   if (!marksFile || marksFile.complete !== true) {
     throw new Error("refusing to assemble: the take did not reach scene 8 (complete is not true)");

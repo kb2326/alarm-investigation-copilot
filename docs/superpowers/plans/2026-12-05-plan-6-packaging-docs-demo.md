@@ -24,7 +24,7 @@
   - The demo is 4 to 6 minutes, at 1440×900.
   - Captions are burned in, and come only from the demo script, never the product bundle.
   - Waits longer than about 10 s are sped up 4×, with the caption "live Claude, sped up 4×".
-- **Private details.** None in the repo: no interview or submission dates, emails, or the API budget. The submission email lives in `docs/assignment/submission-email.md` (gitignored), with the hours as a placeholder.
+- **Private details.** None in the repo: no personal dates, emails, or the API budget. The submission email lives in `docs/assignment/submission-email.md` (gitignored), with the hours as a placeholder.
 - **Brag intro.** It is the last, optional task. The video must be complete with a plain title card first.
 - **Repo rules.**
   - Python passes `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy` and `uv run pytest -q`.

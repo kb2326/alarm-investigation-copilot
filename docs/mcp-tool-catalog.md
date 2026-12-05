@@ -350,7 +350,7 @@ extend or contradict them, and the copilot checks for that (FLOW-05).
 Output: `kpis[{name, definition, formula, unit}]` for the five KPIs that `summarize_alarms`
 reports.
 
-**Errors:** There are no inputs, so the only failures are the common ones (upstream down, credentials). The common rules above (credentials, timeout and retries, the 60 s call limit) also apply.
+**Errors:** There are no inputs, so the only failures are the common ones above (upstream down, credentials, timeout and retries, the 60 s call limit).
 
 **Example:** `list_kpi_definitions()`
 

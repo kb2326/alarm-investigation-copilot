@@ -4,6 +4,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { expect, test } from "@playwright/test";
 import { caption, installCaptions } from "./captions";
+import { refuseUnlessConfirmed as guard } from "./guard";
 
 const TARGET = process.env.DEMO_TARGET ?? "scripted";
 const COMPOSE = TARGET === "compose";
@@ -31,11 +32,7 @@ interface Mark {
   kind: "wait" | "show";
 }
 
-function refuseUnlessConfirmed(): void {
-  if (COMPOSE && process.env.DEMO_CONFIRM !== "1") {
-    throw new Error("refusing a live take without DEMO_CONFIRM=1");
-  }
-}
+const refuseUnlessConfirmed = (): void => guard(COMPOSE, process.env.DEMO_CONFIRM);
 
 test("demo refuses without DEMO_CONFIRM", () => {
   if (COMPOSE && process.env.DEMO_CONFIRM !== "1") {
