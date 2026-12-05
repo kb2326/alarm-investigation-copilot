@@ -229,6 +229,44 @@ describe("conversationReducer", () => {
   });
 });
 
+describe("reducer edge cases", () => {
+  it("stream_closed keeps an existing server error", () => {
+    const state = fold([
+      ev("run_started", { conversation_id: "c", question: "q" }),
+      ev("error", { message: "model refused", retryable: false }),
+    ]);
+    const next = conversationReducer(state, { type: "stream_closed" });
+    expect(next.runs[0]).toMatchObject({
+      status: "failed",
+      error: { message: "model refused", retryable: false },
+    });
+  });
+
+  it("a finished call with no start infers its source", () => {
+    const fin = (call_id: string, tool: string) =>
+      ev("tool_call_finished", {
+        call_id,
+        tool,
+        status: "ok",
+        duration_ms: 1,
+        attempts: 1,
+        evidence_id: null,
+        result: "",
+        upstream: [],
+      });
+    const run = fold([fin("a", "search_procedures"), fin("b", "list_alarms")]).runs[0]!;
+    expect(run.steps.map((s) => s.source)).toEqual(["rag", "mcp"]);
+  });
+
+  it("a duplicate retrieval with the same call_id replaces the earlier one", () => {
+    const retr = (query: string) =>
+      ev("retrieval", { call_id: "s", query, filters: {}, passages: [], low_confidence: false });
+    const run = fold([retr("first"), retr("second")]).runs[0]!;
+    expect(run.retrievals).toHaveLength(1);
+    expect(run.retrievals[0]!.query).toBe("second");
+  });
+});
+
 describe("toolLabel", () => {
   it("unknown tool label is its name", () => {
     expect(toolLabel("mystery_tool")).toBe("mystery_tool");

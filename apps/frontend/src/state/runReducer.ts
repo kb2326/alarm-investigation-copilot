@@ -56,7 +56,11 @@ const newRun = (runId: string, question: string): RunState => ({
 function failLast(state: ConversationState, message: string): ConversationState {
   const last = state.runs[state.runs.length - 1];
   if (!last || last.status !== "running") return state;
-  const failed: RunState = { ...last, status: "failed", error: { message, retryable: true } };
+  const failed: RunState = {
+    ...last,
+    status: "failed",
+    error: last.error ?? { message, retryable: true },
+  };
   return { ...state, runs: [...state.runs.slice(0, -1), failed] };
 }
 
@@ -88,7 +92,7 @@ function applyEvent(run: RunState, event: RunEventT): RunState {
         callId: event.call_id,
         tool: event.tool,
         label: toolLabel(event.tool),
-        source: "agent",
+        source: event.tool === "search_procedures" ? "rag" : "mcp",
         args: {},
         status: "running",
       };
@@ -107,7 +111,10 @@ function applyEvent(run: RunState, event: RunEventT): RunState {
       return { ...run, steps };
     }
     case "retrieval":
-      return { ...run, retrievals: [...run.retrievals, event] };
+      return {
+        ...run,
+        retrievals: [...run.retrievals.filter((r) => r.call_id !== event.call_id), event],
+      };
     case "model_turn":
       return { ...run, modelTurns: [...run.modelTurns, event] };
     case "checker":
