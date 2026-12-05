@@ -102,13 +102,33 @@ open http://localhost:3000
 | Backend | 8080 |
 | GUI | 3000 |
 
-## Tests *(planned)*
+## Tests
 
 ```bash
 make test        # unit, MCP, RAG, orchestration, e2e (scripted fake LLM; no key needed)
 make contract    # Postman collections via newman against the simulator
-make test-live   # acceptance scenario + example questions against real Claude (needs LLM_API_KEY)
+make test-live   # real Claude on the acceptance scenario + six example questions (costs credit)
+make test-live Q=acceptance   # one case only
 ```
+
+`make test` never calls a paid model: the live evals are excluded and skip without
+`LLM_API_KEY`. A live run writes `docs/evidence/live-eval-<date>.md` with the model, tool path,
+tokens and estimated cost per question. Set `LLM_MODEL=claude-sonnet-5-5` for cheaper
+development runs.
+
+### Run the services locally (without Docker)
+
+```bash
+make sim         # Alarm API simulator   :8000
+make mcp         # MCP server            :9000/mcp
+make ingest      # build the RAG index (once)
+make retrieval   # retrieval service     :8100
+make backend     # copilot backend       :8080 (needs LLM_API_KEY for chat)
+```
+
+The backend's chat API streams each run as server-sent events (`plan`, `tool_call_started`,
+`tool_call_finished`, `retrieval`, `model_turn`, `checker`, `answer`, ...), so the GUI can show
+the plan, the tool trace and the cited answer as they happen.
 
 ## Sample questions
 
@@ -116,6 +136,10 @@ make test-live   # acceptance scenario + example questions against real Claude (
   identify likely contributing factors, retrieve the relevant operating procedure, and provide
   recommended actions with source evidence.* (acceptance scenario)
 - Show active critical alarms for Boiler Feed Pump 102 and recommend immediate actions.
+- Why are compressor discharge pressure alarms repeatedly occurring?
+- Which alarm has the highest priority in EastRefinery, and why?
+- What related assets should be inspected for this motor trip alarm? (from an Investigate click)
+- Which operating procedure applies to this alarm? (from an Investigate click)
 - Are the API recommendations consistent with the maintenance manual?
 
 ## Docs
@@ -129,5 +153,9 @@ make test-live   # acceptance scenario + example questions against real Claude (
 - The Alarm API is a local simulator with seeded synthetic data. Its response shapes beyond the
   fields Postman checks are our own design.
 - The product needs an LLM API key. There is no offline mode.
-- Conversations are held in memory and last only for the session.
+- Conversations are held in memory, last only for the session and are not evicted (fine for a
+  demo; a real deployment would add a store with expiry).
+- Answers are checked by deterministic rules (evidence exists, conflicts follow the procedure),
+  not by a second model. The rules check structure and citations, not whether the reasoning is
+  right; the live eval and a human reviewer cover that.
 - The full list will be in `docs/known-limitations.md` *(planned)*.

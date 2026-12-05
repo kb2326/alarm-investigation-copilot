@@ -479,7 +479,7 @@ discover tools → build system prompt (playbook + date + limits) → loop:
   passage is wrapped with its `D` id and `chunk_id`. The answer cites these IDs, and the backend resolves
   them into GUI citations.
 - **Context retention (CLI-09):** a conversation keeps its message history (in memory, keyed by
-  `conversation_id`, last 20 turns). A follow-up like "and what about 102?" reuses earlier evidence.
+  `conversation_id`, last 10 exchanges; see §7.8). A follow-up like "and what about 102?" reuses earlier evidence.
 - **Incomplete information (CLI-11):** the playbook tells the model to ask one clarifying question (via
   `submit_answer` with `needs_clarification`) when the asset can't be resolved, for example when
   there are several matches, rather than guess.
@@ -553,6 +553,46 @@ The registry refuses to invoke any tool whose annotations aren't `readOnlyHint: 
 run carries a user confirmation for that call. Instead it returns
 `confirmation_required`. No such tools exist today. A unit test registers a fake write tool to
 prove the guard.
+
+### 7.8 Refinements made while building (Plan 4, 2026-12-05)
+
+Where the build differs from §7.3–7.6, the build and its tests are the reference:
+
+- **Fail closed after a second checker failure:** before the answer ships with
+  `checker_warnings`, `sanitize()` removes every item that cites unknown evidence and every action
+  supported only by suspicious passages, and lowers the status to `partial`. A failed check can
+  never ship an action the rules forbid (found in the security review).
+- **`needs_clarification` gets no shortcut:** the evidence rules run for every status. A
+  clarification needs a question and carries no causes or actions; only the consistency rule is
+  skipped for it.
+- **Partial status:** a run that ends without a valid answer ships `status: partial` (not
+  "incomplete"), built from the evidence gathered, with the reason in `gaps`.
+- **Context retention:** the model sees each earlier question with its answer card as JSON, for
+  the last 10 exchanges. Tool results stay in the conversation ledger, so earlier E/D ids can
+  still be cited.
+- **Outages count as gaps:** a tool whose failure says the source is unavailable must appear in
+  `gaps` until a later call to that tool succeeds. MCP being down at discovery adds
+  `mcp_server` to the failed sources.
+- **A text-only turn** gets a reminder to call `submit_answer` (at most twice) before the run
+  ends as partial.
+- **Model turns** report input, output, cache-read and cache-write tokens, so the live eval can
+  estimate cost per question.
+- **Hard limits:** the deadline holds inside a turn. A model turn may run until
+  `AGENT_DEADLINE_S` plus a 30 s grace (so the final answer can still be submitted), and a
+  batch of tool calls until the deadline; past it the run ends as partial with an `error` event.
+  Tool calls beyond `AGENT_MAX_TOOL_CALLS`, or made after a limit, are refused with an error
+  result rather than run. An answer submitted after a limit is the last try (sanitized if it
+  fails). A second `submit_answer` in one turn gets an error result.
+- **Chat stream:** the conversation is marked busy before the response starts (a double-click
+  gets 409), the run is cancelled when the client disconnects, and an unexpected error still
+  ends the stream with `error` + `run_finished: failed` (details only in the logs).
+- **Provider (§7.2):** requests are non-streaming `messages.create` (16k `max_tokens` is within
+  the SDK's non-streaming limit; the UI streams our own run events, not tokens). The beta
+  server-side refusal fallback is not used: a refusal ends the run as partial with an `error`
+  event, which keeps the provider on the GA API surface.
+- **Evals:** `tests/live` runs real Claude on the acceptance scenario plus the six example
+  questions (§4.3 table) and scores structure, not wording (`apps/backend/copilot/eval.py`). It
+  is excluded from `make test` and runs only via `make test-live` (DD-09).
 
 ---
 

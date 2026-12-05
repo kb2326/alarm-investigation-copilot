@@ -307,3 +307,132 @@ and **OWASP LLM01:2026** (https://genai.owasp.org/llm2026/llm012026-prompt-injec
   score(d) = Σ 1/(k + rank_r(d)), with 1-based ranks. "k=60 was fixed during a pilot
   investigation and not altered", so it was never tuned.
   - Elasticsearch and Azure AI Search default to 60. Qdrant defaults to k=2, so always state k.
+
+## Anthropic SDK tool runner vs a hand-written loop (researched 2026-12-04, before Plan 4)
+
+Sources:
+- the official Claude API skill references (Python tool use; tool-use concepts: "Tool Runner vs Manual Loop")
+- the installed SDK source (`anthropic` 2.17.0, `anthropic/lib/tools/_beta_runner.py`, `lib/tools/mcp.py`)
+- a spike in a scratch project
+
+**Official guidance**
+- The **beta** tool runner (`client.beta.messages.tool_runner(...)`) is recommended over the
+  manual loop. Quote: "Default to the tool runner for any custom-tool agent on the Messages API",
+  and "I need control" is rarely a reason to drop to a manual loop.
+- A manual loop is for a custom transport, request shapes the SDK can't build, avoiding the beta
+  dependency, or control flow that doesn't fit per-turn hooks.
+
+**Hooks on `BetaAsyncToolRunner`** (2.17.0), all verified
+- **Iteration:** each turn yields the assistant message **before** its tools run.
+- `generate_tool_call_response()` runs the pending tool calls, caches the results (the runner
+  reuses them, so tools run once) and returns the `tool_result` message. That's where the trace
+  events come from.
+- `append_messages(...)` and `set_messages_params(...)` change what the next turn sends: checker
+  feedback, approvals and denials.
+- `max_iterations` bounds the loop; `until_done()`, `compact_before_next_turn()`, streaming
+  (`stream=True`) and `run_tools_eagerly` are also available.
+- `beta_async_tool(func, name=, description=, input_schema=, strict=)` wraps any async function
+  as a tool with a raw JSON schema.
+
+**MCP conversion helper `anthropic.lib.tools.mcp.async_mcp_tool(tool, client)`**
+- **What it does well:** it now supports MCP SDK v1 and v2 field names (`input_schema` and
+  `inputSchema`), so it works with our `mcp==2.3.0` `Client` by duck typing.
+- **Gap 1:** it calls `client.call_tool(name=, arguments=)` **without `meta`**, so our
+  `trace_id`, `conversation_id` and `client_id` propagation (MCP-09) wouldn't happen.
+- **Gap 2:** it returns only `content`, dropping the result's `_meta.upstream` raw records, which
+  the GUI-06 inspector needs.
+- **Gap 3:** on `is_error` it raises `ToolError`, which the runner turns into an error
+  `tool_result`.
+- **So:** use the runner with our own MCP adapter (`beta_async_tool` around `Client.call_tool(...,
+  meta=...)` that also records `result.meta`), not the stock helper.
+
+**Spike result** (`scratchpad/mcp-spike/runner_spike.py`)
+- An `AsyncAnthropic(http_client=httpx2.AsyncClient(transport=MockTransport(handler)))` replaying
+  scripted Messages API responses drives the real runner with no API key.
+- The loop body saw `search_assets` before it ran, read its result through
+  `generate_tool_call_response()`, saw `submit_answer`, and stopped.
+- Two API requests were made, and the second carried the `tool_result`.
+- **Conclusion:** the scripted fake LLM required by the brief's tests works at the HTTP boundary,
+  with the production runner code unchanged.
+
+**Not suitable here**
+- The server-side MCP connector (`mcp_servers` with `mcp_toolset`): Anthropic connects to the MCP
+  server itself, which needs a public URL, and the brief requires us to build and show the MCP
+  client.
+- Claude Managed Agents: these run in Anthropic's sandbox, while the brief requires our own
+  orchestration, MCP client, checker and GUI trace.
+
+**Decision for Plan 4: corrected after re-reading the requirements** (recorded as DD-09)
+- **The runner** covers per-step tracing, limits and the checker hand-back through its hooks.
+  What it can't give is **CLI-13 (a replaceable LLM provider)**: the runner *is* the loop, and it
+  lives inside one vendor's SDK. Swapping providers would mean rewriting the orchestration.
+- **The official guidance's own exceptions** for writing a manual loop include "control flow
+  [that] doesn't fit the runner's per-turn hooks" and avoiding the beta dependency. A graded
+  provider-neutral requirement is that kind of case.
+- **So we keep the spec's design** (§7.2–7.3): a small loop of our own behind
+  `LLMProvider.turn()`, with `AnthropicProvider` and `ScriptedProvider`. A new vendor is one new
+  class.
+- **We keep the runner's lessons** in `AnthropicProvider`:
+  - handle `stop_reason` `max_tokens` and `refusal` (never run tools from a truncated or refused
+    turn);
+  - return all of a turn's tool results in one user message;
+  - `tool_choice` `auto`, plus a check that `submit_answer` was called (Opus 5.5 rejects forced
+    tool choice);
+  - `strict: true` with `anthropic.transform_schema(AnswerCard)`;
+  - `cache_control` on the last tool definition and on the system prompt (prompt caching);
+  - explicit SDK `max_retries`.
+- **Testing:**
+  - `AnthropicProvider` is tested at the HTTP boundary with `httpx2.MockTransport`, the technique
+    the spike proved;
+  - orchestration is tested with `ScriptedProvider`.
+
+## Agent frameworks: LangGraph and Google ADK, verified against official sources (2026-12-04)
+
+Checked against the package metadata on PyPI, the official docs and repos, and the installed
+source, in a scratch project next to our `mcp==2.3.0`. An earlier draft of this section tested
+the **archived** adapter. This version corrects it.
+
+**LangGraph 1.2.25 with the official MCP integration**
+- **The old adapter is dead.** `langchain-mcp-adapters` is archived (repo archived
+  2026-09-17; README: "no longer actively maintained… migrate to `langchain[mcp]`"). Its last
+  release, 0.3.2, pins `mcp<2.0.0` (#590, "cap mcp below 2.0.0 to prevent import failures"), and
+  0.3.1 fails to import on v2. Source: https://github.com/langchain-ai/langchain-mcp-adapters
+- **The official replacement works:** `langchain[mcp]` (1.5.2, built on `fastmcp` 4.2.6)
+  **installs and works with `mcp==2.3.0`**. Docs:
+  https://docs.langchain.com/oss/python/langchain/mcp
+- **Gap 1, trace ids:** `langchain/mcp/tools.py` calls `client.call_tool(tool.name, arguments,
+  raise_on_error=False)` with **no request `_meta`**, so our trace, conversation and client ids
+  don't travel (MCP-09).
+- **Gap 2, raw records:** results become `(content, MCPToolArtifact(structured_content=...))`.
+  The result `_meta` (our `upstream` raw records, GUI-06) is **dropped**, and error results raise,
+  dropping everything but the text.
+- **Custom tools are fine:** LangGraph agents accept any LangChain tool, so we *could* write our
+  own MCP tool wrapper and still use LangGraph (with checkpointer memory, a provider abstraction
+  and streaming).
+
+**Google ADK 2.16.0** (docs moved to https://adk.dev)
+- **What works:**
+  - it installs; it supports `mcp<3` (so v2); `McpToolset` connects over streamable HTTP with
+    headers;
+  - Claude works over the direct Anthropic API through `AnthropicLlm` (`google-adk[extensions]`,
+    `ANTHROPIC_API_KEY`). https://adk.dev/agents/models/anthropic/
+- **Trace ids:** the documented `header_provider` sets headers on every invocation from the
+  `ReadonlyContext` (https://adk.dev/tools-custom/mcp-tools/advanced/). The `meta=` it sends
+  holds only the OpenTelemetry carrier (source), so our `conversation_id` would travel as a
+  header, which needs a small change to our MCP server.
+- **Raw records:** the documented `after_tool_callback` can replace a tool response before the
+  model sees it (https://adk.dev/callbacks/types-of-callbacks/), so the raw records could be
+  captured and stripped there.
+- **Testing:** a scripted or fake model for tests is not documented (a `BaseLlm` subclass would be
+  needed).
+
+**Conclusion**
+- **Both frameworks *can* be used.** Neither is impossible.
+- **Neither meets our MCP needs out of the box:** trace context in, raw records out. Both need
+  custom code for MCP-09 and GUI-06 (a custom MCP tool for LangGraph; `header_provider`, a server
+  change and callbacks for ADK), plus a heavy dependency stack.
+- **What a framework would add:** memory, sessions, a provider abstraction, streaming. All are
+  small to write ourselves for one agent.
+- **Decision under the user's rule** ("use a framework only if it passes cleanly, otherwise our own
+  Python"): own provider-neutral loop (DD-09). It is a trade-off, recorded honestly, not a claim
+  that the frameworks don't work.

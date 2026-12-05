@@ -1,4 +1,4 @@
-.PHONY: setup lint format test sim mcp ingest retrieval contract
+.PHONY: setup lint format test test-live sim mcp ingest retrieval backend contract
 
 setup:
 	uv sync
@@ -15,6 +15,9 @@ format:
 test:
 	uv run pytest --cov=apps --cov=connectors --cov=mcp-servers --cov=rag --cov-report=term --cov-report=xml
 
+test-live:  ## real Claude: make test-live [Q=acceptance] (costs API credit)
+	uv run pytest -m live tests/live -v -s $(if $(Q),-k "$(Q)",)
+
 sim:
 	uv run python -m alarm_api_simulator
 
@@ -26,6 +29,9 @@ ingest:
 
 retrieval:
 	uv run python -m rag.retrieval
+
+backend:
+	uv run python -m copilot
 
 contract:
 	mkdir -p var && bash scripts/contract.sh
