@@ -28,7 +28,11 @@ class ToolBrief(BaseModel):
 class PassageBrief(BaseModel):
     d_id: str
     chunk_id: str
+    doc_id: str
     title: str
+    section_path: str
+    revision: str
+    excerpt: str
     score: float
     suspicious: bool
 

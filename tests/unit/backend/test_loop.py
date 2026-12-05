@@ -8,6 +8,7 @@ from contracts import (
     CheckerResult,
     ErrorEvent,
     Plan,
+    Retrieval,
     RunEvent,
     RunFinished,
     ToolCallFinished,
@@ -567,6 +568,21 @@ async def test_events_sequence_and_obs_fields_logged() -> None:
     assert "Inspect and clean the strainer" not in str(logs)  # document text is never logged
     finished = [e for e in events if isinstance(e, ToolCallFinished)]
     assert {f.evidence_id for f in finished} >= {"E1", "D1"}
+
+
+async def test_retrieval_event_carries_document_details() -> None:
+    a, _ = agent(
+        [
+            ScriptedTurn(tool_calls=[("search_procedures", {"query": "strainer"})]),
+            ScriptedTurn(tool_calls=[("submit_answer", answer(recommended_actions=[]))]),
+        ]
+    )
+    events, _ = await run(a)
+    retrieval_event = next(e for e in events if isinstance(e, Retrieval))
+    p = retrieval_event.passages[0]
+    assert (p.doc_id, p.section_path, p.revision) == ("MM-BFP-010", "Inspection criteria", "B")
+    assert p.excerpt == "Inspect and clean the strainer after three recurrences."
+    assert p.d_id == "D1" and p.title == "Suction Strainer"
 
 
 def test_playbook_has_no_assets_or_examples() -> None:

@@ -41,7 +41,7 @@ from ..llm.base import LLMError, LLMProvider, LLMTurn, ToolUse
 from ..settings import BackendSettings
 from .checker import RunFacts, check, sanitize
 from .conversation import Conversation
-from .ledger import render_passages, render_tool_result, resolve_citations
+from .ledger import passage_excerpt, render_passages, render_tool_result, resolve_citations
 from .playbook import system_prompt
 from .registry import Registry, RunContext
 
@@ -400,7 +400,15 @@ class Agent:
         run.low_confidence = run.low_confidence or (resp.low_confidence and bool(resp.results))
         passages = [
             PassageBrief(
-                d_id=d, chunk_id=p.chunk_id, title=p.title, score=p.score, suspicious=p.suspicious
+                d_id=d,
+                chunk_id=p.chunk_id,
+                doc_id=p.doc_id,
+                title=p.title,
+                section_path=p.section_path,
+                revision=p.revision,
+                excerpt=passage_excerpt(p.text),
+                score=p.score,
+                suspicious=p.suspicious,
             )
             for d, p in zip(ids, resp.results, strict=True)
         ]
