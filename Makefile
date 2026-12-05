@@ -1,4 +1,4 @@
-.PHONY: setup lint format test test-live sim mcp ingest retrieval backend contract
+.PHONY: setup lint format test test-live sim mcp ingest retrieval backend contract frontend-dev frontend-test frontend-e2e
 
 setup:
 	uv sync
@@ -35,3 +35,12 @@ backend:
 
 contract:
 	mkdir -p var && bash scripts/contract.sh
+
+frontend-dev:
+	cd apps/frontend && npm run dev
+
+frontend-test:
+	cd apps/frontend && npm test
+
+frontend-e2e:
+	cd apps/frontend && npm run e2e

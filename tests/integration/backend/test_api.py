@@ -198,6 +198,8 @@ def test_env_example_documents_every_backend_setting() -> None:
     assert len(names) == len(BackendSettings.model_fields)
     for n in names:
         assert f"{n}=" in env_example, f".env.example misses {n}"
+    for gui in ("GUI_BACKEND_URL", "GUI_API_BASE_URL"):
+        assert f"{gui}=" in env_example, f".env.example misses {gui}"
 
 
 class GatedProvider:
